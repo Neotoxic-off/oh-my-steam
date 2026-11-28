@@ -6,20 +6,26 @@ namespace OhMySteam.Core.Cdp;
 /// <summary>Builds CDP command messages and reads their responses, correlated by the <c>id</c> field.</summary>
 public static class CdpMessage
 {
-    /// <summary>Serializes a CDP command. <paramref name="paramsJson"/> is a ready JSON object, or null.</summary>
-    public static string BuildCommand(int id, string method, string? paramsJson = null)
+    /// <summary>Serializes a CDP command. <paramref name="paramsJson"/> is a ready JSON object, or
+    /// null; <paramref name="sessionId"/> routes the command to an attached target (flat protocol).</summary>
+    public static string BuildCommand(int id, string method, string? paramsJson = null, string? sessionId = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(method);
-        using var stream = new System.IO.MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        using MemoryStream stream = new System.IO.MemoryStream();
+        using (Utf8JsonWriter writer = new Utf8JsonWriter(stream))
         {
             writer.WriteStartObject();
             writer.WriteNumber("id", id);
             writer.WriteString("method", method);
+            if (sessionId is not null)
+            {
+                writer.WriteString("sessionId", sessionId);
+            }
+
             if (paramsJson is not null)
             {
                 writer.WritePropertyName("params");
-                using var document = JsonDocument.Parse(paramsJson);
+                using JsonDocument document = JsonDocument.Parse(paramsJson);
                 document.RootElement.WriteTo(writer);
             }
 
@@ -38,7 +44,7 @@ public static class CdpMessage
 
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("id", out JsonElement idElement)

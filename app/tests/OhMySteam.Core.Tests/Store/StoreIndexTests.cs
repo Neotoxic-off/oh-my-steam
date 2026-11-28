@@ -16,7 +16,7 @@ public sealed class StoreIndexTests
     [Fact]
     public void TryLoad_WithValidSignature_ParsesThemes()
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         byte[] signature = key.SignData(IndexBytes, HashAlgorithmName.SHA256);
 
         bool ok = StoreIndexLoader.TryLoad(IndexBytes, signature, key, out StoreIndex? index, out string? error);
@@ -29,7 +29,7 @@ public sealed class StoreIndexTests
     [Fact]
     public void TryLoad_WithTamperedIndex_Fails()
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         byte[] signature = key.SignData(IndexBytes, HashAlgorithmName.SHA256);
         byte[] tampered = (byte[])IndexBytes.Clone();
         tampered[20] ^= 0xFF;
@@ -44,8 +44,8 @@ public sealed class StoreIndexTests
     [Fact]
     public void TryLoad_WithWrongKey_Fails()
     {
-        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using ECDsa other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         byte[] signature = signer.SignData(IndexBytes, HashAlgorithmName.SHA256);
 
         StoreIndexLoader.TryLoad(IndexBytes, signature, other, out _, out _).Should().BeFalse();

@@ -10,4 +10,7 @@
     <ProjectReference Include="..\OhMySteam.Core\OhMySteam.Core.csproj" />
     <ProjectReference Include="..\OhMySteam.Windows\OhMySteam.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="loader.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

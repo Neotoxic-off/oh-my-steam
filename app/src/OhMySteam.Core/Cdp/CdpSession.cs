@@ -25,13 +25,17 @@ public sealed class CdpSession(Stream stream) : IDisposable
     /// <summary>Sends a command and completes when its response arrives.</summary>
     /// <param name="method">CDP method, e.g. "Runtime.evaluate".</param>
     /// <param name="paramsJson">A ready JSON object for params, or null.</param>
-    public async Task<string> SendAsync(string method, string? paramsJson, CancellationToken cancellationToken)
+    public async Task<string> SendAsync(
+        string method,
+        string? paramsJson,
+        CancellationToken cancellationToken,
+        string? sessionId = null)
     {
         int id = Interlocked.Increment(ref _nextId);
-        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<string> completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = completion;
 
-        byte[] frame = CdpPipeProtocol.Encode(CdpMessage.BuildCommand(id, method, paramsJson));
+        byte[] frame = CdpPipeProtocol.Encode(CdpMessage.BuildCommand(id, method, paramsJson, sessionId));
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

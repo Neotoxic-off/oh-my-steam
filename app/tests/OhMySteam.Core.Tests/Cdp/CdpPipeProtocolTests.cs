@@ -20,7 +20,7 @@ public sealed class CdpPipeProtocolTests
     [Fact]
     public void Drain_SplitsMultipleMessagesInOneChunk()
     {
-        var reader = new CdpFrameReader();
+        CdpFrameReader reader = new CdpFrameReader();
         byte[] chunk = [.. CdpPipeProtocol.Encode("a"), .. CdpPipeProtocol.Encode("b")];
 
         IReadOnlyList<string> messages = reader.Drain(chunk);
@@ -32,7 +32,7 @@ public sealed class CdpPipeProtocolTests
     [Fact]
     public void Drain_ReassemblesMessageSplitAcrossChunks()
     {
-        var reader = new CdpFrameReader();
+        CdpFrameReader reader = new CdpFrameReader();
         byte[] whole = CdpPipeProtocol.Encode("hello");
 
         IReadOnlyList<string> first = reader.Drain(whole.AsSpan(0, 3));
@@ -45,7 +45,7 @@ public sealed class CdpPipeProtocolTests
     [Fact]
     public void Drain_KeepsTrailingPartialMessageBuffered()
     {
-        var reader = new CdpFrameReader();
+        CdpFrameReader reader = new CdpFrameReader();
 
         IReadOnlyList<string> messages = reader.Drain(Encoding.UTF8.GetBytes("partial"));
 

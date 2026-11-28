@@ -25,8 +25,8 @@ public static class InjectionScript
         string cssLiteral = JsonSerializer.Serialize(themeCss);
         string expression = $"({loaderJs})({cssLiteral})";
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        using MemoryStream stream = new MemoryStream();
+        using (Utf8JsonWriter writer = new Utf8JsonWriter(stream))
         {
             writer.WriteStartObject();
             writer.WriteString("expression", expression);

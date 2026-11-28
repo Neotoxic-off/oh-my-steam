@@ -15,7 +15,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        var installer = new SteamInstaller(new WindowsFileSystem(), new RegistrySteamLocator());
+        SteamInstaller installer = new SteamInstaller(new WindowsFileSystem(), new RegistrySteamLocator());
         ViewModel = new MainViewModel(installer, LoaderSourcePath(), Elevation.IsElevated());
     }
 

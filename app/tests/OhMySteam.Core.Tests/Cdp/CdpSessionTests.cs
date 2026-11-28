@@ -14,25 +14,25 @@ public sealed class CdpSessionTests
     public async Task SendAsync_CorrelatesResponseToItsCommand()
     {
         // A duplex pair of OS pipes, like the loader's pipe: agent writes on one, reads on the other.
-        using var agentToPeer = new AnonymousPipeServerStream(PipeDirection.Out);
-        using var peerIn = new AnonymousPipeClientStream(PipeDirection.In, agentToPeer.GetClientHandleAsString());
-        using var peerToAgent = new AnonymousPipeServerStream(PipeDirection.Out);
-        using var agentIn = new AnonymousPipeClientStream(PipeDirection.In, peerToAgent.GetClientHandleAsString());
+        using AnonymousPipeServerStream agentToPeer = new AnonymousPipeServerStream(PipeDirection.Out);
+        using AnonymousPipeClientStream peerIn = new AnonymousPipeClientStream(PipeDirection.In, agentToPeer.GetClientHandleAsString());
+        using AnonymousPipeServerStream peerToAgent = new AnonymousPipeServerStream(PipeDirection.Out);
+        using AnonymousPipeClientStream agentIn = new AnonymousPipeClientStream(PipeDirection.In, peerToAgent.GetClientHandleAsString());
 
-        var agentDuplex = new DuplexStream(agentIn, agentToPeer);
-        using var session = new CdpSession(agentDuplex);
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        DuplexStream agentDuplex = new DuplexStream(agentIn, agentToPeer);
+        using CdpSession session = new CdpSession(agentDuplex);
+        using CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         _ = session.ReceiveLoopAsync(cts.Token);
 
         // The peer echoes each command id back as a result.
-        var peer = Task.Run(async () =>
+        Task peer = Task.Run(async () =>
         {
-            var reader = new CdpFrameReader();
+            CdpFrameReader reader = new CdpFrameReader();
             byte[] buffer = new byte[1024];
             int read = await peerIn.ReadAsync(buffer, cts.Token);
             foreach (string command in reader.Drain(buffer.AsSpan(0, read)))
             {
-                using var document = JsonDocument.Parse(command);
+                using JsonDocument document = JsonDocument.Parse(command);
                 int id = document.RootElement.GetProperty("id").GetInt32();
                 byte[] response = CdpPipeProtocol.Encode($"{{\"id\":{id},\"result\":{{\"ok\":true}}}}");
                 await peerToAgent.WriteAsync(response, cts.Token);
@@ -42,7 +42,7 @@ public sealed class CdpSessionTests
         string result = await session.SendAsync("Runtime.enable", null, cts.Token);
         await peer;
 
-        using var parsed = JsonDocument.Parse(result);
+        using JsonDocument parsed = JsonDocument.Parse(result);
         parsed.RootElement.GetProperty("result").GetProperty("ok").GetBoolean().Should().BeTrue();
     }
 

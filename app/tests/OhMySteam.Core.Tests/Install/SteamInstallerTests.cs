@@ -13,7 +13,7 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Detect_WhenSteamMissing_ReportsNotFound()
     {
-        var installer = new SteamInstaller(new FakeFileSystem(), new FakeLocator(null));
+        SteamInstaller installer = new SteamInstaller(new FakeFileSystem(), new FakeLocator(null));
 
         InstallState state = installer.Detect();
 
@@ -24,8 +24,8 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Detect_WhenLoaderPresent_ReportsInstalled()
     {
-        var fs = new FakeFileSystem(Path.Combine(SteamDir, "version.dll"));
-        var installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
+        FakeFileSystem fs = new FakeFileSystem(Path.Combine(SteamDir, "version.dll"));
+        SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
 
         installer.Detect().LoaderInstalled.Should().BeTrue();
     }
@@ -33,8 +33,8 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Detect_WhenMillenniumPresent_ReportsConflict()
     {
-        var fs = new FakeFileSystem(Path.Combine(SteamDir, "user32.dll"));
-        var installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
+        FakeFileSystem fs = new FakeFileSystem(Path.Combine(SteamDir, "user32.dll"));
+        SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
 
         InstallState state = installer.Detect();
 
@@ -45,8 +45,8 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Install_CopiesLoaderIntoSteamDirectory()
     {
-        var fs = new FakeFileSystem();
-        var installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
+        FakeFileSystem fs = new FakeFileSystem();
+        SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
 
         installer.Install(@"C:\build\version.dll", isElevated: false);
 
@@ -56,7 +56,7 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Install_WhenElevated_Refuses()
     {
-        var installer = new SteamInstaller(new FakeFileSystem(), new FakeLocator(SteamDir));
+        SteamInstaller installer = new SteamInstaller(new FakeFileSystem(), new FakeLocator(SteamDir));
 
         Action act = () => installer.Install(@"C:\build\version.dll", isElevated: true);
 
@@ -66,8 +66,8 @@ public sealed class SteamInstallerTests
     [Fact]
     public void Install_WhenConflict_Refuses()
     {
-        var fs = new FakeFileSystem(Path.Combine(SteamDir, "user32.dll"));
-        var installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
+        FakeFileSystem fs = new FakeFileSystem(Path.Combine(SteamDir, "user32.dll"));
+        SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
 
         Action act = () => installer.Install(@"C:\build\version.dll", isElevated: false);
 
@@ -78,8 +78,8 @@ public sealed class SteamInstallerTests
     public void RestoreStock_RemovesLoader()
     {
         string loader = Path.Combine(SteamDir, "version.dll");
-        var fs = new FakeFileSystem(loader);
-        var installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
+        FakeFileSystem fs = new FakeFileSystem(loader);
+        SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));
 
         installer.RestoreStock();
 

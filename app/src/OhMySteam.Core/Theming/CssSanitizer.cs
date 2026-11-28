@@ -35,7 +35,7 @@ public static class CssSanitizer
             return CssSanitizeResult.Rejected(violations);
         }
 
-        var scanner = new Scanner(css, violations);
+        Scanner scanner = new Scanner(css, violations);
         scanner.Run();
         return violations.Count == 0 ? CssSanitizeResult.Safe : CssSanitizeResult.Rejected(violations);
     }
@@ -314,7 +314,7 @@ public static class CssSanitizer
 
         private string ReadStringValue(char quote)
         {
-            var builder = new StringBuilder();
+            StringBuilder builder = new StringBuilder();
             _index++; // opening quote
             while (_index < css.Length)
             {
@@ -339,7 +339,7 @@ public static class CssSanitizer
 
         private string ReadIdentifier()
         {
-            var builder = new StringBuilder();
+            StringBuilder builder = new StringBuilder();
             while (_index < css.Length)
             {
                 char c = css[_index];

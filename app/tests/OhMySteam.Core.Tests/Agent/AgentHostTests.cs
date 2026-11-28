@@ -14,8 +14,8 @@ public sealed class AgentHostTests
     public async Task ApplyThemeAsync_WithUnsafeCss_ReturnsViolationsAndInjectsNothing()
     {
         // A stream that fails any write, so a safe-path injection would throw if attempted.
-        using var session = new CdpSession(new ThrowOnWriteStream());
-        var host = new AgentHost(session, "(css)=>css");
+        using CdpSession session = new CdpSession(new ThrowOnWriteStream());
+        AgentHost host = new AgentHost(session, "(css)=>css");
 
         CssSanitizeResult result = await host.ApplyThemeAsync("@import url(https://evil/a);", CancellationToken.None);
 

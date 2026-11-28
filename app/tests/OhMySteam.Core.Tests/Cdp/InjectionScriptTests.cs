@@ -14,7 +14,7 @@ public sealed class InjectionScriptTests
 
         string json = InjectionScript.BuildEvaluateParams("(css)=>css", Css);
 
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
         string expression = document.RootElement.GetProperty("expression").GetString()!;
 
         // The CSS appears only as its JSON-encoded literal, never as raw text.
@@ -28,7 +28,7 @@ public sealed class InjectionScriptTests
     {
         string json = InjectionScript.BuildEvaluateParams("(css)=>css", ":root{--x:1}");
 
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
         document.RootElement.GetProperty("returnByValue").GetBoolean().Should().BeTrue();
     }
 }

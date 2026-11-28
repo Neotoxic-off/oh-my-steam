@@ -11,7 +11,7 @@ public sealed class CdpMessageTests
     {
         string json = CdpMessage.BuildCommand(7, "Runtime.evaluate", "{\"expression\":\"1+1\"}");
 
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
         root.GetProperty("id").GetInt32().Should().Be(7);
         root.GetProperty("method").GetString().Should().Be("Runtime.evaluate");
@@ -23,7 +23,7 @@ public sealed class CdpMessageTests
     {
         string json = CdpMessage.BuildCommand(1, "Runtime.enable");
 
-        using var document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json);
         document.RootElement.TryGetProperty("params", out _).Should().BeFalse();
     }
 

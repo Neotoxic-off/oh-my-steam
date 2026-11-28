@@ -19,7 +19,7 @@ return args switch
 
 static int KeyGen(string privatePath, string publicPath)
 {
-    using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     File.WriteAllText(privatePath, key.ExportPkcs8PrivateKeyPem());
     File.WriteAllText(publicPath, Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()));
     Console.WriteLine($"Wrote private key to {privatePath} and public key to {publicPath}.");
@@ -29,7 +29,7 @@ static int KeyGen(string privatePath, string publicPath)
 static int Sign(string indexPath, string privatePath, string sigPath)
 {
     byte[] index = File.ReadAllBytes(indexPath);
-    using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     key.ImportFromPem(File.ReadAllText(privatePath));
     byte[] signature = key.SignData(index, HashAlgorithmName.SHA256);
     File.WriteAllText(sigPath, Convert.ToBase64String(signature));
@@ -41,7 +41,7 @@ static int Verify(string indexPath, string sigPath, string publicPath)
 {
     byte[] index = File.ReadAllBytes(indexPath);
     byte[] signature = Convert.FromBase64String(File.ReadAllText(sigPath).Trim());
-    using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(File.ReadAllText(publicPath).Trim()), out _);
     bool ok = key.VerifyData(index, signature, HashAlgorithmName.SHA256);
     Console.WriteLine(ok ? "Signature OK." : "Signature INVALID.");
