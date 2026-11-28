@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="loader.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="panel.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

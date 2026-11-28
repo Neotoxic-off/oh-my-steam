@@ -1,0 +1,109 @@
+// oh-my-steam settings panel. Runs in SharedJSContext and mounts into the main Steam window a gear
+// button plus a settings overlay — theme picker and manifest-driven options — in a context we
+// control, rather than Steam's isolated native Settings window. CSS only; no theme code runs.
+(() => {
+  const PANEL = 'oms-panel', BTN = 'oms-gear', STYLE = 'oms-panel-style', OPT = 'oms-option-style';
+  const mgr = window.g_PopupManager;
+  const main = mgr && (mgr.GetExistingPopup ? mgr.GetExistingPopup('SP Desktop_uid0') : null);
+  const doc = main && main.m_popup && main.m_popup.document;
+  if (!doc) return JSON.stringify({ error: 'no main window' });
+
+  const themes = [
+    { id: 'onyx', name: 'Onyx', colors: ['#0a0a0a', '#252525', '#26bbff'] },
+    { id: 'nord', name: 'Nord', colors: ['#2e3440', '#434c5e', '#88c0d0'] },
+    { id: 'dracula', name: 'Dracula', colors: ['#282a36', '#44475a', '#bd93f9'] },
+    { id: 'gruvbox', name: 'Gruvbox', colors: ['#282828', '#3c3836', '#fabd2f'] },
+    { id: 'solarized-light', name: 'Solarized', colors: ['#fdf6e3', '#eee8d5', '#268bd2'] },
+    { id: 'high-contrast', name: 'Contrast', colors: ['#000000', '#242424', '#ffd400'] },
+  ];
+  // Options come from the active theme's options.json; the agent substitutes this array.
+  const options = window.__ohMySteamOptions || [
+    { id: 'accent', label: 'Accent colour', type: 'color', variable: '--oms-accent', default: '#26bbff' },
+    { id: 'rounded', label: 'Rounded corners', type: 'toggle', default: 'on',
+      css: ':root{--oms-radius-small:8px;--oms-radius:12px;--oms-radius-large:16px}' },
+  ];
+
+  const css = `
+    #${PANEL}{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:none;
+      font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}
+    #${PANEL}.open{display:flex;align-items:center;justify-content:center}
+    #${PANEL} .card{width:620px;max-height:80vh;overflow:auto;background:#15181d;color:#eef2f7;
+      border:1px solid #2a313b;border-radius:16px;padding:26px 28px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+    #${PANEL} h2{font-size:20px;margin:0 0 4px}
+    #${PANEL} .sub{color:#9aa7b4;font-size:13px;margin:0 0 20px}
+    #${PANEL} .sect{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0;margin:18px 0 10px}
+    #${PANEL} .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    #${PANEL} .th{border:1px solid #2a313b;border-radius:12px;overflow:hidden;cursor:pointer;background:#1b2028}
+    #${PANEL} .th.active{border-color:#26bbff;box-shadow:0 0 0 1px #26bbff}
+    #${PANEL} .th .sw{height:40px;display:flex}
+    #${PANEL} .th .sw i{flex:1}
+    #${PANEL} .th .nm{display:block;padding:7px 10px;font-size:12px;font-weight:600}
+    #${PANEL} .opt{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #222934}
+    #${PANEL} .opt label{flex:1;font-size:14px}
+    #${PANEL} .row{display:flex;gap:10px;margin-top:20px}
+    #${PANEL} button.act{border:1px solid #2a313b;background:#1b2028;color:#eef2f7;border-radius:9px;
+      padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
+    #${PANEL} button.act.primary{background:#26bbff;color:#001018;border-color:transparent}
+    #${BTN}{position:fixed;right:18px;bottom:18px;z-index:99998;width:44px;height:44px;border-radius:50%;
+      background:#26bbff;color:#001018;border:none;cursor:pointer;font-size:20px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  `;
+  let style = doc.getElementById(STYLE);
+  if (!style) { style = doc.createElement('style'); style.id = STYLE; doc.head.appendChild(style); }
+  style.textContent = css;
+
+  const apply = (id, value) => {
+    let s = doc.getElementById(OPT);
+    if (!s) { s = doc.createElement('style'); s.id = OPT; doc.head.appendChild(s); }
+    const opt = options.find((o) => o.id === id);
+    if (!opt) return;
+    const parts = new Map(JSON.parse(s.dataset.state || '[]'));
+    if (opt.type === 'color') parts.set(id, `:root{${opt.variable}:${value} !important}`);
+    else if (opt.type === 'toggle') { if (value === 'on') parts.set(id, opt.css); else parts.delete(id); }
+    s.dataset.state = JSON.stringify([...parts]);
+    s.textContent = [...parts.values()].join('\n');
+  };
+
+  // Ask the agent to apply or install a theme. The agent exposes the binding; absent it, this is a no-op.
+  const command = (op, id) => { if (typeof window.ohMySteam === 'function') window.ohMySteam(JSON.stringify({ op, id })); };
+
+  const themeHtml = themes.map((t) => `<div class="th" data-id="${t.id}">
+    <div class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+    <span class="nm">${t.name}</span></div>`).join('');
+  const optHtml = options.map((o) => o.type === 'color'
+    ? `<div class="opt"><label>${o.label}</label><input type="color" data-opt="${o.id}" value="${o.default}"></div>`
+    : `<div class="opt"><label>${o.label}</label><input type="checkbox" data-opt="${o.id}" ${o.default === 'on' ? 'checked' : ''}></div>`).join('');
+
+  let panel = doc.getElementById(PANEL);
+  if (!panel) { panel = doc.createElement('div'); panel.id = PANEL; doc.body.appendChild(panel); }
+  panel.innerHTML = `<div class="card">
+    <h2>oh-my-steam</h2><p class="sub">Theme the Steam client. Changes apply live.</p>
+    <div class="sect">Theme</div><div class="themes">${themeHtml}</div>
+    <div class="sect">Options</div>${optHtml}
+    <div class="row"><button class="act primary" data-a="close">Done</button>
+      <button class="act" data-a="restore">Restore stock Steam</button></div>
+  </div>`;
+
+  panel.onclick = (e) => {
+    const th = e.target.closest('.th');
+    if (th) {
+      panel.querySelectorAll('.th').forEach((x) => x.classList.toggle('active', x === th));
+      command('apply', th.dataset.id);
+      return;
+    }
+    const a = e.target.closest('[data-a]');
+    if (a && a.dataset.a === 'close') panel.classList.remove('open');
+    if (a && a.dataset.a === 'restore') command('off', null);
+    if (e.target === panel) panel.classList.remove('open');
+  };
+  panel.oninput = (e) => {
+    const t = e.target;
+    if (t.dataset.opt) apply(t.dataset.opt, t.type === 'checkbox' ? (t.checked ? 'on' : 'off') : t.value);
+  };
+
+  let gear = doc.getElementById(BTN);
+  if (!gear) { gear = doc.createElement('button'); gear.id = BTN; gear.textContent = '⚙'; doc.body.appendChild(gear); }
+  gear.title = 'oh-my-steam';
+  gear.onclick = () => panel.classList.add('open');
+
+  return JSON.stringify({ ok: true, themes: themes.length, options: options.length });
+})()
