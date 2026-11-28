@@ -9,3 +9,6 @@
 Thumbs.db
 .DS_Store
 *.user
+
+# Rust build output
+/native/target/
