@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/OhMySteam.Agent/OhMySteam.Agent.csproj" />
+    <Project Path="src/OhMySteam.App/OhMySteam.App.csproj" />
     <Project Path="src/OhMySteam.Core/OhMySteam.Core.csproj" />
+    <Project Path="src/OhMySteam.Windows/OhMySteam.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OhMySteam.Core.Tests/OhMySteam.Core.Tests.csproj" />

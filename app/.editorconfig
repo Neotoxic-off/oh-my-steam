@@ -12,8 +12,15 @@ dotnet_sort_system_directives_first = true
 # These are developer CLI tools that intentionally print fixed English to the console.
 dotnet_diagnostic.CA1303.severity = none
 
+[src/OhMySteam.App/**.cs]
+# WinUI requires App, Window and x:Bind view-model types to be public for the XAML compiler.
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1724.severity = none
+
 [{*Tests,**/*Tests}/**.cs]
 # test names are Method_Condition_Result, which CA1707 rejects
 dotnet_diagnostic.CA1707.severity = none
 # xUnit v3 test projects are Exe, so CA1515 wants internal types, but test classes and fixtures must be public
 dotnet_diagnostic.CA1515.severity = none
+# Test code has no synchronization context; ConfigureAwait adds noise without effect
+dotnet_diagnostic.CA2007.severity = none

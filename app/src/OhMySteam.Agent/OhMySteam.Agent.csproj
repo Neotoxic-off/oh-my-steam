@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>OhMySteam.Agent</RootNamespace>
+    <!-- No console window: the loader starts the agent in the background. -->
+    <ApplicationManifest>..\OhMySteam.App\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OhMySteam.Core\OhMySteam.Core.csproj" />
+    <ProjectReference Include="..\OhMySteam.Windows\OhMySteam.Windows.csproj" />
+  </ItemGroup>
+</Project>
