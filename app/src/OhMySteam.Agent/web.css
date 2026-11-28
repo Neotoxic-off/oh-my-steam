@@ -1,0 +1,53 @@
+/*
+ * Base web theme for Steam's Store and Community pages. These are ordinary web pages with stable
+ * class names, so unlike the client theme they need no class tokens. The agent prepends the active
+ * theme's :root palette, then this file recolours the page from the --oms-* variables.
+ */
+
+html,
+body.v6,
+body {
+  background: var(--oms-bg) !important;
+}
+
+.responsive_page_content_overlay {
+  background: var(--oms-bg) !important;
+}
+
+#global_header .content,
+.responsive_header,
+.responsive_page_menu_ctn,
+.supernav_container,
+.pageheader,
+.home_page_gutter {
+  background: var(--oms-surface) !important;
+}
+
+.home_tabs_row,
+.tab_content,
+.carousel_container,
+.store_nav_bg,
+.home_section_content,
+.page_content,
+.pagecontent {
+  background: transparent !important;
+}
+
+a,
+a:visited {
+  color: var(--oms-accent);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--oms-scrollbar, #3d3d3d);
+  border-radius: 999px;
+}

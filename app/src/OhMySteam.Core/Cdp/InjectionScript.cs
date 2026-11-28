@@ -24,7 +24,28 @@ public static class InjectionScript
         // so the CSS becomes data inside the call, never executable text.
         string cssLiteral = JsonSerializer.Serialize(themeCss);
         string expression = $"({loaderJs})({cssLiteral})";
+        return WrapExpression(expression);
+    }
 
+    /// <summary>Builds the <c>Runtime.evaluate</c> params that inject <paramref name="cssText"/> as a
+    /// single <c>&lt;style id="oms-web"&gt;</c> into a web page (Steam's Store or Community pages).</summary>
+    /// <remarks>The CSS is passed as a JSON string literal, so page content never becomes code.</remarks>
+    public static string BuildWebStyleParams(string cssText)
+    {
+        ArgumentNullException.ThrowIfNull(cssText);
+
+        string cssLiteral = JsonSerializer.Serialize(cssText);
+        string expression =
+            "(()=>{let s=document.getElementById('oms-web');" +
+            "if(!s){s=document.createElement('style');s.id='oms-web';" +
+            "(document.head||document.documentElement).appendChild(s);}" +
+            $"s.textContent={cssLiteral};return 'ok';}})()";
+
+        return WrapExpression(expression);
+    }
+
+    private static string WrapExpression(string expression)
+    {
         using MemoryStream stream = new MemoryStream();
         using (Utf8JsonWriter writer = new Utf8JsonWriter(stream))
         {

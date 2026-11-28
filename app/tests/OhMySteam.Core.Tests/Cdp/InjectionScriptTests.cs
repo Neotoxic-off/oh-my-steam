@@ -31,4 +31,17 @@ public sealed class InjectionScriptTests
         using JsonDocument document = JsonDocument.Parse(json);
         document.RootElement.GetProperty("returnByValue").GetBoolean().Should().BeTrue();
     }
+
+    [Fact]
+    public void BuildWebStyleParams_PassesCssAsJsonLiteral()
+    {
+        const string Css = "body{content:\"</style>\"}";
+
+        string json = InjectionScript.BuildWebStyleParams(Css);
+
+        using JsonDocument document = JsonDocument.Parse(json);
+        string expression = document.RootElement.GetProperty("expression").GetString()!;
+        expression.Should().Contain("oms-web");
+        expression.Should().Contain(JsonSerializer.Serialize(Css));
+    }
 }
