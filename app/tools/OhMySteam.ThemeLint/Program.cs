@@ -8,7 +8,7 @@ using OhMySteam.Core.Theming;
 //
 //   theme-lint <themes-dir>
 
-if (args is not [var themesDir] || !Directory.Exists(themesDir))
+if (args is not [string themesDir] || !Directory.Exists(themesDir))
 {
     Console.Error.WriteLine("usage: theme-lint <themes-dir>");
     return 2;

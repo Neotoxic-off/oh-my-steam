@@ -11,9 +11,9 @@ using System.Security.Cryptography;
 
 return args switch
 {
-    ["keygen", var privatePath, var publicPath] => KeyGen(privatePath, publicPath),
-    ["sign", var indexPath, var privatePath, var sigPath] => Sign(indexPath, privatePath, sigPath),
-    ["verify", var indexPath, var sigPath, var publicPath] => Verify(indexPath, sigPath, publicPath),
+    ["keygen", string privatePath, string publicPath] => KeyGen(privatePath, publicPath),
+    ["sign", string indexPath, string privatePath, string sigPath] => Sign(indexPath, privatePath, sigPath),
+    ["verify", string indexPath, string sigPath, string publicPath] => Verify(indexPath, sigPath, publicPath),
     _ => Usage(),
 };
 
