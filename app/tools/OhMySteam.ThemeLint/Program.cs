@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using OhMySteam.Core.Options;
 using OhMySteam.Core.Theming;
 
 // Validates every theme in a themes/ directory: theme.json must be a valid manifest and theme.css
@@ -50,6 +51,33 @@ foreach (string dir in Directory.EnumerateDirectories(themesDir))
         themeOk = false;
     }
 
+    // options.json is optional; when present it must be a valid settings manifest whose CSS is safe.
+    string optionsPath = Path.Combine(dir, "options.json");
+    if (File.Exists(optionsPath))
+    {
+        if (ThemeOptionsReader.TryParse(File.ReadAllText(optionsPath), out ThemeOptionsManifest? options, out IReadOnlyList<string> optionErrors))
+        {
+            foreach (string css in OptionCss(options!))
+            {
+                CssSanitizeResult optionResult = CssSanitizer.Inspect(css);
+                if (!optionResult.IsSafe)
+                {
+                    Console.Error.WriteLine($"{id}: options.json css[{optionResult.Violations[0].Index}] {optionResult.Violations[0].Rule}");
+                    themeOk = false;
+                }
+            }
+        }
+        else
+        {
+            foreach (string error in optionErrors)
+            {
+                Console.Error.WriteLine($"{id}: options.json: {error}");
+            }
+
+            themeOk = false;
+        }
+    }
+
     if (themeOk)
     {
         Console.WriteLine($"{id}: ok");
@@ -68,3 +96,25 @@ if (failures > 0)
 
 Console.WriteLine("All themes passed validation.");
 return 0;
+
+static IEnumerable<string> OptionCss(ThemeOptionsManifest manifest)
+{
+    foreach (OptionSection section in manifest.Sections)
+    {
+        foreach (ThemeOption option in section.Options)
+        {
+            if (option.Css is { } css)
+            {
+                yield return css;
+            }
+
+            foreach (OptionValue value in option.Values)
+            {
+                if (value.Css is { } valueCss)
+                {
+                    yield return valueCss;
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using OhMySteam.Core.Agent;
+using OhMySteam.Core.Options;
 using OhMySteam.Core.Store;
 using OhMySteam.Core.Theming;
 
@@ -12,4 +13,5 @@ namespace OhMySteam.Core;
 [JsonSerializable(typeof(StoreIndex))]
 [JsonSerializable(typeof(StoreEntry))]
 [JsonSerializable(typeof(AgentCommandDocument))]
+[JsonSerializable(typeof(ThemeOptionsDocument))]
 public sealed partial class CoreJsonContext : JsonSerializerContext;

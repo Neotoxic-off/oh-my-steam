@@ -1,0 +1,38 @@
+{
+  "sections": [
+    {
+      "title": "Appearance",
+      "options": [
+        {
+          "id": "accent",
+          "label": "Accent colour",
+          "type": "color",
+          "variable": "--oms-accent",
+          "default": "#26bbff"
+        },
+        {
+          "id": "rounded",
+          "label": "Rounded corners",
+          "type": "toggle",
+          "default": "on",
+          "css": ":root{--oms-radius-small:8px;--oms-radius:12px;--oms-radius-large:16px}"
+        }
+      ]
+    },
+    {
+      "title": "Density",
+      "options": [
+        {
+          "id": "list-density",
+          "label": "Game list density",
+          "type": "select",
+          "default": "cozy",
+          "values": [
+            { "id": "compact", "label": "Compact", "css": ".oms-gamelist{--oms-row:22px}" },
+            { "id": "cozy", "label": "Cozy" }
+          ]
+        }
+      ]
+    }
+  ]
+}
