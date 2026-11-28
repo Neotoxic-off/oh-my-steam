@@ -257,10 +257,112 @@ mod relay {
 
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
     use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
-    use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, DisconnectNamedPipe};
+    use windows_sys::Win32::System::Pipes::DisconnectNamedPipe;
 
     use crate::log;
     use crate::pipe_server;
+
+    /// Overlapped I/O on the named-pipe handle. The pipe is created with `FILE_FLAG_OVERLAPPED`, so a
+    /// read on one thread and a write on another do not serialise on the handle.
+    mod ov {
+        use windows_sys::Win32::Foundation::{
+            CloseHandle, ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, GetLastError, HANDLE,
+        };
+        use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
+        use windows_sys::Win32::System::IO::{GetOverlappedResult, OVERLAPPED};
+        use windows_sys::Win32::System::Pipes::ConnectNamedPipe;
+        use windows_sys::Win32::System::Threading::CreateEventW;
+
+        struct Event(HANDLE);
+
+        impl Event {
+            fn new() -> Option<Event> {
+                // SAFETY: an unnamed, manual-reset, initially-unsignalled event.
+                let handle = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+                if handle.is_null() { None } else { Some(Event(handle)) }
+            }
+        }
+
+        impl Drop for Event {
+            fn drop(&mut self) {
+                // SAFETY: `self.0` is the event this type created.
+                unsafe { CloseHandle(self.0) };
+            }
+        }
+
+        fn overlapped(event: HANDLE) -> OVERLAPPED {
+            // SAFETY: OVERLAPPED is plain-old-data; zeroing then setting hEvent is the documented init.
+            let mut value: OVERLAPPED = unsafe { std::mem::zeroed() };
+            value.hEvent = event;
+            value
+        }
+
+        /// Waits for an overlapped op started by `started` to finish, returning the bytes moved.
+        fn finish(handle: HANDLE, op: &mut OVERLAPPED, started: i32) -> Option<u32> {
+            if started == 0 {
+                // SAFETY: reads this thread's last error code.
+                let error = unsafe { GetLastError() };
+                if error != ERROR_IO_PENDING {
+                    return None;
+                }
+            }
+
+            let mut moved = 0u32;
+            // SAFETY: `handle` and `op` are valid; the non-zero flag waits for completion.
+            let ok = unsafe { GetOverlappedResult(handle, op, &raw mut moved, 1) };
+            if ok == 0 { None } else { Some(moved) }
+        }
+
+        /// Waits for an agent to connect to the pipe.
+        pub fn connect(handle: HANDLE) -> bool {
+            let Some(event) = Event::new() else { return false };
+            let mut op = overlapped(event.0);
+            // SAFETY: `handle` is a valid overlapped pipe; `op` lives across the wait in `finish`.
+            let started = unsafe { ConnectNamedPipe(handle, &raw mut op) };
+            if started == 0 {
+                // SAFETY: reads this thread's last error code.
+                let error = unsafe { GetLastError() };
+                if error == ERROR_PIPE_CONNECTED {
+                    return true; // a client connected between create and connect
+                }
+            }
+
+            finish(handle, &mut op, started).is_some()
+        }
+
+        /// Reads up to `buffer.len()` bytes; returns the count, or None on error or end.
+        pub fn read(handle: HANDLE, buffer: &mut [u8]) -> Option<usize> {
+            let event = Event::new()?;
+            let mut op = overlapped(event.0);
+            let len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+            // SAFETY: `handle` is valid; `buffer`/`op` live across the wait in `finish`.
+            let started =
+                unsafe { ReadFile(handle, buffer.as_mut_ptr(), len, std::ptr::null_mut(), &raw mut op) };
+            finish(handle, &mut op, started).map(|moved| moved as usize).filter(|&n| n > 0)
+        }
+
+        /// Writes the whole slice, returning false on error.
+        pub fn write_all(handle: HANDLE, mut data: &[u8]) -> bool {
+            while !data.is_empty() {
+                let Some(event) = Event::new() else { return false };
+                let mut op = overlapped(event.0);
+                let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
+                // SAFETY: `handle` is valid; `data`/`op` live across the wait in `finish`.
+                let started =
+                    unsafe { WriteFile(handle, data.as_ptr(), len, std::ptr::null_mut(), &raw mut op) };
+                let Some(moved) = finish(handle, &mut op, started) else {
+                    return false;
+                };
+                if moved == 0 {
+                    return false;
+                }
+
+                data = &data[moved as usize..];
+            }
+
+            true
+        }
+    }
 
     const CHUNK: u32 = 4096;
 
@@ -295,7 +397,7 @@ mod relay {
             // Never log CDP payloads: they can carry the session's cookies and tokens.
             let client = CLIENT.load(Ordering::Acquire);
             if client != 0 {
-                write_all(client as HANDLE, &buffer[..read_bytes as usize]);
+                ov::write_all(client as HANDLE, &buffer[..read_bytes as usize]);
             }
         }
     }
@@ -314,9 +416,7 @@ mod relay {
                 return;
             };
 
-            // SAFETY: `server` is a valid pipe handle; a null overlapped waits for a client. A zero
-            // return with ERROR_PIPE_CONNECTED still means a client is attached, so we proceed.
-            unsafe { ConnectNamedPipe(server, std::ptr::null_mut()) };
+            ov::connect(server);
             CLIENT.store(server as usize, Ordering::Release);
             log::line("agent connected");
 
@@ -334,17 +434,8 @@ mod relay {
     /// Reads one agent's commands and writes them to Steam, until the agent disconnects.
     fn forward_commands(client: HANDLE, cdp_write: HANDLE) {
         let mut buffer = [0u8; CHUNK as usize];
-        let mut read_bytes = 0u32;
-        loop {
-            // SAFETY: `client` is the connected pipe; buffer and count are valid for the read.
-            let ok = unsafe {
-                ReadFile(client, buffer.as_mut_ptr(), CHUNK, &raw mut read_bytes, std::ptr::null_mut())
-            };
-            if ok == 0 || read_bytes == 0 {
-                break;
-            }
-
-            if !write_all(cdp_write, &buffer[..read_bytes as usize]) {
+        while let Some(read_bytes) = ov::read(client, &mut buffer) {
+            if !write_all(cdp_write, &buffer[..read_bytes]) {
                 break;
             }
         }
