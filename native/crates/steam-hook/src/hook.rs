@@ -136,7 +136,7 @@ unsafe extern "system" fn detour(
     };
 
     let rewritten = with_debugging_pipe(&command, pipe.child_handles());
-    log::line(&format!("rewriting steamwebhelper launch: {rewritten}"));
+    log::line("rewriting steamwebhelper launch with a private CDP pipe");
     let mut wide: Vec<u16> = rewritten.encode_utf16().chain([0]).collect();
     // SAFETY: `wide` outlives the call; the original reads it and may edit it in place. Passing
     // bInheritHandles = TRUE lets the child inherit the pipe ends created above.
@@ -253,44 +253,119 @@ impl CdpPipe {
 }
 
 mod relay {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows_sys::Win32::Storage::FileSystem::ReadFile;
+    use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
+    use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, DisconnectNamedPipe};
 
     use crate::log;
+    use crate::pipe_server;
 
     const CHUNK: u32 = 4096;
 
-    /// Bridges the CDP pipe to the per-user agent. Step 1 only drains the read side so Chromium's
-    /// protocol writes never block; the named-pipe bridge to the agent lands in step 2.
+    /// The connected agent's pipe handle (as usize), or 0 when no agent is connected. The CDP
+    /// reader thread checks this each time Steam produces output.
+    static CLIENT: AtomicUsize = AtomicUsize::new(0);
+
+    /// Bridges Steam's CDP pipe to the per-user agent. Two permanent threads run for the life of
+    /// Steam: one drains Steam's output (so CEF never blocks, even before an agent connects) and
+    /// forwards it to the connected agent; the other accepts agents and forwards their commands.
     pub fn start(parent_read: HANDLE, parent_write: HANDLE) {
         let read = parent_read as usize;
         let write = parent_write as usize;
-        std::thread::spawn(move || drain(read as HANDLE, write as HANDLE));
+        std::thread::spawn(move || drain_steam(read as HANDLE));
+        std::thread::spawn(move || accept_loop(write as HANDLE));
     }
 
-    fn drain(read: HANDLE, write: HANDLE) {
-        log::line("CDP pipe relay started (drain mode)");
+    /// Reads Steam's CDP output forever, forwarding to the agent when one is connected and
+    /// discarding it otherwise. Draining unconditionally is what stops CEF from blocking.
+    fn drain_steam(cdp_read: HANDLE) {
         let mut buffer = [0u8; CHUNK as usize];
         let mut read_bytes = 0u32;
         loop {
-            // SAFETY: `read` is the valid parent read end; buffer and count are valid for writes.
+            // SAFETY: `cdp_read` is valid; buffer and count are valid for the read.
             let ok = unsafe {
-                ReadFile(
-                    read,
-                    buffer.as_mut_ptr(),
-                    CHUNK,
-                    &raw mut read_bytes,
-                    std::ptr::null_mut(),
-                )
+                ReadFile(cdp_read, buffer.as_mut_ptr(), CHUNK, &raw mut read_bytes, std::ptr::null_mut())
             };
             if ok == 0 || read_bytes == 0 {
                 break;
             }
+
+            // Never log CDP payloads: they can carry the session's cookies and tokens.
+            let client = CLIENT.load(Ordering::Acquire);
+            if client != 0 {
+                write_all(client as HANDLE, &buffer[..read_bytes as usize]);
+            }
         }
-        // SAFETY: both ends are owned by this thread once the loop ends.
-        unsafe { CloseHandle(read) };
-        // SAFETY: as above.
-        unsafe { CloseHandle(write) };
-        log::line("CDP pipe relay ended");
+    }
+
+    /// Accepts one agent at a time and forwards its commands to Steam, re-accepting on disconnect.
+    fn accept_loop(cdp_write: HANDLE) {
+        let Some(name) = pipe_server::pipe_name() else {
+            log::line("could not resolve the user SID; CDP relay not started");
+            return;
+        };
+        log::line(&format!("CDP relay accepting agents on {name}"));
+
+        loop {
+            let Some(server) = pipe_server::create(&name) else {
+                log::line("failed to create the named pipe server");
+                return;
+            };
+
+            // SAFETY: `server` is a valid pipe handle; a null overlapped waits for a client. A zero
+            // return with ERROR_PIPE_CONNECTED still means a client is attached, so we proceed.
+            unsafe { ConnectNamedPipe(server, std::ptr::null_mut()) };
+            CLIENT.store(server as usize, Ordering::Release);
+            log::line("agent connected");
+
+            forward_commands(server, cdp_write);
+
+            CLIENT.store(0, Ordering::Release);
+            // SAFETY: `server` is this loop's pipe; disconnect and close it before re-accepting.
+            unsafe { DisconnectNamedPipe(server) };
+            // SAFETY: as above.
+            unsafe { CloseHandle(server) };
+            log::line("agent disconnected");
+        }
+    }
+
+    /// Reads one agent's commands and writes them to Steam, until the agent disconnects.
+    fn forward_commands(client: HANDLE, cdp_write: HANDLE) {
+        let mut buffer = [0u8; CHUNK as usize];
+        let mut read_bytes = 0u32;
+        loop {
+            // SAFETY: `client` is the connected pipe; buffer and count are valid for the read.
+            let ok = unsafe {
+                ReadFile(client, buffer.as_mut_ptr(), CHUNK, &raw mut read_bytes, std::ptr::null_mut())
+            };
+            if ok == 0 || read_bytes == 0 {
+                break;
+            }
+
+            if !write_all(cdp_write, &buffer[..read_bytes as usize]) {
+                break;
+            }
+        }
+    }
+
+    /// Writes the whole slice to `dst`, looping over partial writes.
+    fn write_all(dst: HANDLE, mut data: &[u8]) -> bool {
+        while !data.is_empty() {
+            let mut written = 0u32;
+            let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
+            // SAFETY: `dst` is a valid handle; `data` is valid for `len` bytes.
+            let ok = unsafe {
+                WriteFile(dst, data.as_ptr(), len, &raw mut written, std::ptr::null_mut())
+            };
+            if ok == 0 || written == 0 {
+                return false;
+            }
+
+            data = &data[written as usize..];
+        }
+
+        true
     }
 }

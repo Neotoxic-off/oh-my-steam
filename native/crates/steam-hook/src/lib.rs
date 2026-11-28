@@ -7,6 +7,7 @@
 
 mod hook;
 mod log;
+mod pipe_server;
 mod proxy;
 
 use windows_sys::Win32::Foundation::{HMODULE, MAX_PATH};
