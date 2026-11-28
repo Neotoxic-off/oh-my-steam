@@ -6,7 +6,7 @@ namespace OhMySteam.Core.Install;
 /// is installed, and whether another client mod would conflict.</summary>
 /// <param name="SteamDirectory">The Steam directory, or null if Steam was not found.</param>
 /// <param name="LoaderInstalled">True when our <c>version.dll</c> is present in the Steam directory.</param>
-/// <param name="Conflicts">Names of conflicting mod files found in the Steam directory (e.g. Millennium).</param>
+/// <param name="Conflicts">Names of conflicting client-mod files found in the Steam directory.</param>
 public sealed record InstallState(string? SteamDirectory, bool LoaderInstalled, IReadOnlyList<string> Conflicts)
 {
     /// <summary>True when Steam was located.</summary>

@@ -1,6 +1,6 @@
 # oh-my-steam
 
-Theme the Steam desktop client on Windows, the way [Millennium](https://github.com/SteamClientHomebrew/Millennium) and [SFP](https://github.com/PhantomGamers/SFP) do, with a focus on being light and simple to use.
+Theme the Steam desktop client on Windows, with a focus on being light, safe and simple to use.
 
 Steam's modern UI is a CEF/React app, so themes are CSS. A native loader (`version.dll`) in the Steam directory starts the top-level `steamwebhelper` with a **private CDP pipe** — no TCP debug port, no `.cef-enable-remote-debugging` file — and injects the selected theme into every Steam window.
 

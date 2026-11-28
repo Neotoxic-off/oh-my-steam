@@ -1,10 +1,4 @@
-/*
- * Onyx: flat dark store look for the Steam desktop client.
- * {{Name}} and {{Anchor/Name}} are class tokens: the loader replaces them with
- * Steam's hashed class names, read from its webpack modules at injection time.
- * Use {{Anchor/Name}} when Name alone exists in several modules: Anchor is
- * another class name defined in the same module.
- */
+/* Onyx: generated from the shared oh-my-steam token structure. */
 
 :root {
   --oms-bg: #0a0a0a;
@@ -19,6 +13,8 @@
   --oms-accent: #26bbff;
   --oms-accent-hover: #5ccbff;
   --oms-on-accent: #000000;
+  --oms-playbar: #1a1a1a;
+  --oms-scrim: #0a0a0a;
   --oms-radius-small: 8px;
   --oms-radius: 12px;
   --oms-radius-large: 16px;
@@ -61,7 +57,7 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--oms-accent) !important;
+  outline: 3px solid var(--oms-accent) !important;
   outline-offset: 2px;
 }
 
@@ -181,7 +177,7 @@ div:has(> {{AdvancedSearchContainer/SearchInput}}) {
 }
 
 {{InPage/PlayBar}} {
-  background: rgb(10 10 10 / 0.9) !important;
+  background: var(--oms-playbar) !important;
   background-image: none !important;
 }
 
@@ -224,7 +220,7 @@ div:has(> {{AdvancedSearchContainer/SearchInput}}) {
 }
 
 {{Spotlights/BackdropGlass}} {
-  background: linear-gradient(rgb(10 10 10 / 0.4) 0%, var(--oms-bg) 82px) !important;
+  background: linear-gradient(var(--oms-scrim) 0%, var(--oms-bg) 82px) !important;
 }
 
 /* Context menus */

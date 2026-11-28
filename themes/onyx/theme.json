@@ -1,7 +1,7 @@
 {
-  "id": "onyx",
-  "name": "Onyx",
-  "version": "0.1.0",
-  "author": "oh-my-steam",
-  "description": "Flat dark store look: near-black surfaces, pill navigation, rounded cards and a bright blue accent."
+    "author":  "oh-my-steam",
+    "name":  "Onyx",
+    "id":  "onyx",
+    "description":  "Flat near-black store look with a bright blue accent.",
+    "version":  "0.1.0"
 }

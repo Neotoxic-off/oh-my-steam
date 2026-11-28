@@ -1,0 +1,307 @@
+/* High Contrast: generated from the shared oh-my-steam token structure. */
+
+:root {
+  --oms-bg: #000000;
+  --oms-surface: #0a0a0a;
+  --oms-surface-raised: #141414;
+  --oms-surface-active: #242424;
+  --oms-border: #6a6a6a;
+  --oms-scrollbar: #8a8a8a;
+  --oms-text: #ffffff;
+  --oms-text-muted: #eaeaea;
+  --oms-text-subtle: #cccccc;
+  --oms-accent: #ffd400;
+  --oms-accent-hover: #ffe24d;
+  --oms-on-accent: #000000;
+  --oms-playbar: #0a0a0a;
+  --oms-scrim: #000000;
+  --oms-radius-small: 4px;
+  --oms-radius: 8px;
+  --oms-radius-large: 10px;
+  --oms-font: "Segoe UI Variable Text", "Segoe UI", "Motiva Sans", Arial, sans-serif;
+
+  --radius-sm: var(--oms-radius-small);
+  --radius-md: var(--oms-radius);
+  --radius-lg: var(--oms-radius-large);
+}
+
+body {
+  background: var(--oms-bg) !important;
+  font-family: var(--oms-font) !important;
+}
+
+/* Sentence case everywhere, like the Epic launcher. */
+* {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+{{SectionHeader/SectionHeader}},
+{{SectionHeader/LabelText}},
+{{GamePlaySummaryContainer/GamePlaySummaryHeader}},
+{{GameCarouselItemWidth/AppActivityDate}} {
+  color: var(--oms-text) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+{{InPage/PlayBarLabel}} {
+  color: var(--oms-text-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+{{PlayButtonContainer/ButtonText}} {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+*:focus-visible {
+  outline: 3px solid var(--oms-accent) !important;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--oms-scrollbar);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.title-area-highlight {
+  background: none !important;
+}
+
+/* Main window frame */
+
+{{ForceOpaqueBackground/Wrapper}},
+{{ForceOpaqueBackground/OuterFrame}},
+{{ForceOpaqueBackground/TopBar}},
+{{BottomBarContainer/BottomBar}} {
+  background: var(--oms-bg) !important;
+  background-image: none !important;
+}
+
+{{BottomBarContainer/BottomBar}} {
+  border-top: 1px solid var(--oms-border);
+}
+
+/* Top navigation as pills */
+
+{{SuperNavMenu}} > div {
+  padding: 4px 14px !important;
+  border-radius: 999px;
+  color: var(--oms-text-muted) !important;
+  font-family: var(--oms-font) !important;
+  font-weight: 600;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+{{SuperNavMenu}} > div::after {
+  display: none !important;
+}
+
+{{SuperNavMenu}}:hover > div {
+  background: var(--oms-surface-raised);
+  color: var(--oms-text) !important;
+}
+
+{{SuperNavMenu/Selected}} > div {
+  background: var(--oms-surface-active);
+  color: var(--oms-text) !important;
+}
+
+/* Library: game list */
+
+{{LeftListMaxPercentage/LeftListSizableContainer}} > div,
+{{GameListHomeAndSearch}} {
+  background: var(--oms-bg) !important;
+  background-image: none !important;
+}
+
+{{HomeBox}} > a,
+{{ViewFiltersBar/SearchBar}} > div,
+div:has(> {{AdvancedSearchContainer/SearchInput}}) {
+  background: var(--oms-surface-raised) !important;
+  border-radius: var(--oms-radius) !important;
+}
+
+/* Row height stays Steam's: the list is virtualized with fixed row offsets. */
+{{GameListEntryContainer}} {
+  border-radius: var(--oms-radius-small);
+  font-size: 14px;
+  transition: background-color 120ms ease;
+}
+
+{{GameListEntryContainer}},
+{{GameListEntryContainer}} span {
+  color: var(--oms-text-subtle) !important;
+}
+
+{{GameListEntryContainer}}:hover {
+  background: var(--oms-surface-raised);
+}
+
+{{Installed/Installed}} {{GameListEntryContainer}},
+{{Installed/Installed}} {{GameListEntryContainer}} span {
+  color: var(--oms-text) !important;
+  font-weight: 600;
+}
+
+{{Installed/Selected}} {
+  background: var(--oms-surface-active) !important;
+  border-radius: var(--oms-radius-small);
+  box-shadow: inset 3px 0 0 var(--oms-accent);
+}
+
+{{Installed/Selected}} {{GameListEntryContainer}} span {
+  color: var(--oms-text) !important;
+}
+
+/* Library: game page */
+
+{{LeftListMaxPercentage/AppDetailsTransitionGroup}},
+{{HeaderLoaded/Glassy}} {
+  background: var(--oms-bg) !important;
+  background-image: none !important;
+}
+
+{{InPage/PlayBar}} {
+  background: var(--oms-playbar) !important;
+  background-image: none !important;
+}
+
+{{PlayButtonContainer/PlayButton}} {
+  background: var(--oms-accent) !important;
+  background-image: none !important;
+  border-radius: var(--oms-radius) !important;
+  color: var(--oms-on-accent) !important;
+  font-weight: 700;
+}
+
+{{PlayButtonContainer/PlayButton}}:hover {
+  background: var(--oms-accent-hover) !important;
+}
+
+/* Doubled class: Steam's own rule here is !important with a child combinator. */
+{{AppDetailsSectionContainer}}{{AppDetailsSectionContainer}},
+{{GamePlaySummaryContainer/SummaryCarouselContainer}},
+{{GameCarouselItemWidth/EventBody}} {
+  background: var(--oms-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--oms-border);
+  border-image: none !important;
+  border-radius: var(--oms-radius-large) !important;
+}
+
+{{GameCarouselItemWidth/PartnerEventFeatured}} {
+  background: var(--oms-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--oms-border) !important;
+  border-radius: var(--oms-radius-large);
+  overflow: hidden;
+}
+
+{{GameCarouselItemWidth/PartnerEventFeaturedHeader}},
+{{GameCarouselItemWidth/PartnerEventFeaturedHeader}} * {
+  background: var(--oms-accent) !important;
+  background-image: none !important;
+  color: var(--oms-on-accent) !important;
+}
+
+{{Spotlights/BackdropGlass}} {
+  background: linear-gradient(var(--oms-scrim) 0%, var(--oms-bg) 82px) !important;
+}
+
+/* Context menus */
+
+{{ContextMenuPosition/contextMenu}} {
+  background: var(--oms-surface-raised) !important;
+  border: 1px solid var(--oms-border);
+  border-radius: var(--oms-radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+{{ContextMenuPosition/contextMenuItem}} {
+  border-radius: var(--oms-radius-small);
+}
+
+/* Dialogs (Properties, Settings) */
+
+{{ResponsivePageList/PagedSettingsDialog_PageListColumn}} {
+  background: var(--oms-surface) !important;
+}
+
+.DialogContentTransition,
+{{ResponsivePageList/PagedSettingsDialog_PageContent}} {
+  background: var(--oms-bg) !important;
+  background-image: none !important;
+}
+
+{{ResponsivePageList/PagedSettingsDialog_Title}} {
+  color: var(--oms-text) !important;
+}
+
+{{ResponsivePageList/PagedSettingsDialog_PageListItem}} {
+  margin: 2px 8px;
+  border-radius: var(--oms-radius-small);
+}
+
+{{ResponsivePageList/PagedSettingsDialog_PageListItem}}{{ResponsivePageList/Active}} {
+  background: var(--oms-surface-active) !important;
+}
+
+{{Field/Background}} {
+  background: var(--oms-surface) !important;
+  border-radius: var(--oms-radius);
+}
+
+.DialogInput {
+  background: var(--oms-surface-raised) !important;
+  border: 1px solid var(--oms-border) !important;
+  border-radius: var(--oms-radius-small) !important;
+}
+
+/* Friends list: Steam still uses readable class names here */
+
+.friendListHeaderContainer,
+.friendlistListContainer,
+.chatRoomListContainer,
+.friendListFooter {
+  background: var(--oms-bg) !important;
+  background-image: none !important;
+}
+
+.friendGroup {
+  background-image: none !important;
+}
+
+.FriendListInsetShadowTop,
+.FriendListInsetShadowBottom {
+  display: none !important;
+}
+
+.socialTabContainer .friendTab.activeTab,
+.friendsListSectionTitle {
+  background: var(--oms-surface-raised) !important;
+  border-radius: var(--oms-radius-small);
+}
+
+.friend:hover {
+  background: var(--oms-surface-raised) !important;
+  border-radius: var(--oms-radius-small);
+}
+
+.singleWindowFocusBar {
+  background: var(--oms-accent) !important;
+}

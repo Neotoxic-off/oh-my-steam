@@ -13,8 +13,8 @@ public sealed class SteamInstaller(IFileSystem fileSystem, ISteamLocator locator
     /// <summary>The file Steam loads as the native loader.</summary>
     public const string LoaderFileName = "version.dll";
 
-    // Proxy DLLs other Steam client mods drop into the Steam directory (Millennium). If one is
-    // present, both tools would hook the same process, so we refuse rather than fight it.
+    // Proxy DLLs that other Steam client mods drop into the Steam directory. If one is present,
+    // both tools would hook the same process, so we refuse rather than fight it.
     private static readonly string[] ConflictFiles = ["user32.dll", "wsock32.dll"];
 
     private readonly IFileSystem _fileSystem = fileSystem;

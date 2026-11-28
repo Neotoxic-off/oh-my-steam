@@ -31,7 +31,7 @@ public sealed class SteamInstallerTests
     }
 
     [Fact]
-    public void Detect_WhenMillenniumPresent_ReportsConflict()
+    public void Detect_WhenAnotherClientModPresent_ReportsConflict()
     {
         FakeFileSystem fs = new FakeFileSystem(Path.Combine(SteamDir, "user32.dll"));
         SteamInstaller installer = new SteamInstaller(fs, new FakeLocator(SteamDir));

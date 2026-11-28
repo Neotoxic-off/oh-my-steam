@@ -1,14 +1,77 @@
 {
-  "schemaVersion": 1,
-  "themes": [
-    {
-      "id": "onyx",
-      "name": "Onyx",
-      "version": "0.1.0",
-      "author": "oh-my-steam",
-      "commit": "02829fb5c0c4843047d4235fa8df8e1b69485b45",
-      "sha256": "6b7ff3fcc76bd6e599abc2a4abaf6da57bd2ec29e427ca02032358dfb24c12a3",
-      "previewUrl": null
-    }
-  ]
+    "schemaVersion":  1,
+    "themes":  [
+                   {
+                       "id":  "catppuccin-mocha",
+                       "name":  "Catppuccin Mocha",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "b648fe6961483beb7857d047f806161f55d7dd51bdac277b33c2b74204c4f8ef",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "dracula",
+                       "name":  "Dracula",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "4383ff048443b93a527062a658d514e06e4bef3da902865457a0d1f8d29d1030",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "gruvbox",
+                       "name":  "Gruvbox",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "d8b3ad876d9c093b416a010ea2e883d44282aecff144ce03d99df1aebfe27cb1",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "high-contrast",
+                       "name":  "High Contrast",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "0b9113641b3744e2bd456c8fc6a79d2a6175611f67b0411fe3b9720467041c5d",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "nord",
+                       "name":  "Nord",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "3d37263f743a5467b7a73b3555a70fbec3a4453becd6aba5704d4548b8ebbc36",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "onyx",
+                       "name":  "Onyx",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "40bbeae118a36f1d067b21b3efe4776fc76e9fb70c765868afd8605869c8af24",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "rose-pine",
+                       "name":  "Rose Pine",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "e4b46bfc57d24bdf3ac8708e4c9f4125ddcfbe60bd86eaf9c4e5f02c55e67ccc",
+                       "previewUrl":  null
+                   },
+                   {
+                       "id":  "solarized-light",
+                       "name":  "Solarized Light",
+                       "version":  "0.1.0",
+                       "author":  "oh-my-steam",
+                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
+                       "sha256":  "681c9ebf793d1980af02905d116f93d3c288b4a8fc76499c914498e48ed55d9c",
+                       "previewUrl":  null
+                   }
+               ]
 }
