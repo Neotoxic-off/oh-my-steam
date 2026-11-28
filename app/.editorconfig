@@ -8,6 +8,10 @@ csharp_style_var_when_type_is_apparent = true:warning
 csharp_style_var_elsewhere = false:warning
 dotnet_sort_system_directives_first = true
 
+[tools/**/*.cs]
+# These are developer CLI tools that intentionally print fixed English to the console.
+dotnet_diagnostic.CA1303.severity = none
+
 [{*Tests,**/*Tests}/**.cs]
 # test names are Method_Condition_Result, which CA1707 rejects
 dotnet_diagnostic.CA1707.severity = none

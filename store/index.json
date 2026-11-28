@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "onyx",
+      "name": "Onyx",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "commit": "02829fb5c0c4843047d4235fa8df8e1b69485b45",
+      "sha256": "6b7ff3fcc76bd6e599abc2a4abaf6da57bd2ec29e427ca02032358dfb24c12a3",
+      "previewUrl": null
+    }
+  ]
+}

@@ -12,3 +12,6 @@ Thumbs.db
 
 # Rust build output
 /native/target/
+
+# Private signing keys
+*.pem
