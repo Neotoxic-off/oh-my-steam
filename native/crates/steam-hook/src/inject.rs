@@ -25,7 +25,6 @@ enum Role {
 struct Theme {
     loader: String,
     css: String,
-    panel: Option<String>,
     web: String,
     root: String,
 }
@@ -49,7 +48,11 @@ fn run(parent_read: HANDLE, parent_write: HANDLE) {
     let (client, events) = CdpClient::start(parent_read, parent_write);
     // Discover targets without auto-attaching: browser-level auto-attach pauses the render process
     // and stalls Steam's UI. We attach only the pages we theme, explicitly, once their URL is known.
-    client.send("Target.setDiscoverTargets", json!({ "discover": true }), None);
+    client.send(
+        "Target.setDiscoverTargets",
+        json!({ "discover": true }),
+        None,
+    );
     log::line("injector watching for Steam targets");
 
     // A target is announced with an empty url, then filled by `targetInfoChanged`; (re)classify on
@@ -128,7 +131,10 @@ fn apply(client: &Arc<CdpClient>, theme: &Theme, role: Role, session: &str) {
             );
         }
         Role::Login => {
-            let login_css = format!("{} html,body{{background:var(--oms-bg) !important}}", theme.root);
+            let login_css = format!(
+                "{} html,body{{background:var(--adw-window-bg) !important}}",
+                theme.root
+            );
             let style = web_style(&login_css);
             evaluate(client, &style, session);
             client.send(
@@ -143,24 +149,21 @@ fn apply(client: &Arc<CdpClient>, theme: &Theme, role: Role, session: &str) {
 
 /// Builds the client bootstrapper. Steam creates its webpack registry and `g_PopupManager` after
 /// the page target appears, so running the loader too early throws. This waits until both exist,
-/// then applies the theme (loader) and the settings panel, retrying on error. It is used for the
-/// first injection and, via `addScriptToEvaluateOnNewDocument`, re-run on every document load, so a
-/// page refresh re-themes instead of losing the theme.
+/// then applies the theme (loader), retrying on error. It is used for the first injection and, via
+/// `addScriptToEvaluateOnNewDocument`, re-run on every document load, so a page refresh re-themes
+/// instead of losing the theme.
 fn loader_boot(theme: &Theme) -> String {
-    let panel = theme.panel.as_deref().unwrap_or("");
     format!(
-        "(()=>{{const css={css};const load={loader};const panel=()=>{{{panel}}};\
-         const ready=()=>Object.keys(window).some(k=>k.startsWith('webpackChunk'))&&window.g_PopupManager;\
-         const run=()=>{{try{{if(!ready())return setTimeout(run,200);load(css);panel();}}\
+        "(()=>{{const css={css};const load={loader};\
+         const ready=()=>Object.keys(window).some(k=>k.startsWith('webpackChunk'))&&window.g_PopupManager\
+         &&window.g_PopupManager.GetExistingPopup&&window.g_PopupManager.GetExistingPopup('SP Desktop_uid0');\
+         const run=()=>{{try{{if(!ready())return setTimeout(run,200);load(css);}}\
          catch(e){{setTimeout(run,300);}}}};run();}})()",
         css = json_string(&theme.css),
         loader = theme.loader,
-        panel = panel,
     )
 }
 
-/// window so a failure (no theme, no tab, dead click) can be diagnosed without guessing.
-/// the trigger, so a production failure (no tab, dead click, lost theme) is visible in the log.
 fn evaluate(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<Value> {
     client.send(
         "Runtime.evaluate",
@@ -191,7 +194,10 @@ fn classify(info: &Value) -> Role {
 
     if title == "SharedJSContext" && host.as_deref() == Some("steamloopback.host") {
         Role::Shared
-    } else if matches!(host.as_deref(), Some("store.steampowered.com" | "steamcommunity.com")) {
+    } else if matches!(
+        host.as_deref(),
+        Some("store.steampowered.com" | "steamcommunity.com")
+    ) {
         Role::Web
     } else if title.starts_with("Sign in to Steam") {
         Role::Login
@@ -203,7 +209,11 @@ fn classify(info: &Value) -> Role {
 fn host_of(url: &str) -> Option<String> {
     let rest = url.split_once("://")?.1;
     let host = rest.split(['/', '?', '#']).next()?;
-    if host.is_empty() { None } else { Some(host.to_ascii_lowercase()) }
+    if host.is_empty() {
+        None
+    } else {
+        Some(host.to_ascii_lowercase())
+    }
 }
 
 fn json_string(text: &str) -> String {
@@ -214,10 +224,14 @@ fn load_theme() -> Option<Theme> {
     let base = active_dir()?;
     let loader = std::fs::read_to_string(base.join("loader.js")).ok()?;
     let css = std::fs::read_to_string(base.join("theme.css")).ok()?;
-    let panel = std::fs::read_to_string(base.join("panel.js")).ok();
     let web = std::fs::read_to_string(base.join("web.css")).unwrap_or_default();
-    let root = extract_root(&css).unwrap_or_default();
-    Some(Theme { loader, css, panel, web, root })
+    let root = extract_roots(&css);
+    Some(Theme {
+        loader,
+        css,
+        web,
+        root,
+    })
 }
 
 fn active_dir() -> Option<PathBuf> {
@@ -225,34 +239,48 @@ fn active_dir() -> Option<PathBuf> {
     Some(PathBuf::from(local).join("oh-my-steam").join("active"))
 }
 
-/// Returns the first top-level `:root { ... }` block of `css`, braces included.
-fn extract_root(css: &str) -> Option<String> {
-    let mut search = 0;
-    while let Some(found) = css[search..].find(":root") {
-        let marker = search + found;
-        let open = css[marker..].find('{')? + marker;
-        if css[marker..open].trim() == ":root" {
-            let mut depth = 0;
-            for (offset, ch) in css[open..].char_indices() {
-                if ch == '{' {
-                    depth += 1;
-                } else if ch == '}' {
-                    depth -= 1;
-                    if depth == 0 {
-                        return Some(css[marker..=open + offset].to_owned());
+/// Returns every top-level bare `:root { ... }` block of `css`, in order, one per line. The active
+/// CSS is the shared base followed by the theme overlay, so the web and login pages need the base's
+/// variable defaults and the overlay's overrides together.
+fn extract_roots(css: &str) -> String {
+    let mut roots = String::new();
+    let mut depth = 0usize;
+    let mut selector_start = 0;
+    let mut root_start = None;
+    for (index, ch) in css.char_indices() {
+        match ch {
+            '{' => {
+                if depth == 0 && is_bare_root(&css[selector_start..index]) {
+                    root_start = Some(selector_start);
+                }
+                depth += 1;
+            }
+            '}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    if let Some(start) = root_start.take() {
+                        roots.push_str(css[start..=index].trim());
+                        roots.push('\n');
                     }
+                    selector_start = index + 1;
                 }
             }
-            return None;
+            ';' if depth == 0 => selector_start = index + 1,
+            _ => {}
         }
-        search = open;
     }
-    None
+    roots
+}
+
+/// True when a rule's prelude is exactly `:root`, ignoring a leading comment.
+fn is_bare_root(prelude: &str) -> bool {
+    let without_comment = prelude.rsplit_once("*/").map_or(prelude, |(_, rest)| rest);
+    without_comment.trim() == ":root"
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Role, classify, extract_root, host_of};
+    use super::{Role, classify, extract_roots, host_of};
     use serde_json::json;
 
     fn info(target_type: &str, title: &str, url: &str) -> serde_json::Value {
@@ -262,39 +290,88 @@ mod tests {
     #[test]
     fn classifies_targets_by_type_and_url() {
         assert_eq!(
-            classify(&info("page", "SharedJSContext", "https://steamloopback.host/index.html?x=1")),
+            classify(&info(
+                "page",
+                "SharedJSContext",
+                "https://steamloopback.host/index.html?x=1"
+            )),
             Role::Shared
         );
-        assert_eq!(classify(&info("page", "Welcome", "https://store.steampowered.com/")), Role::Web);
-        assert_eq!(classify(&info("page", "Community", "https://steamcommunity.com/app/1")), Role::Web);
-        assert_eq!(classify(&info("page", "Sign in to Steam", "about:blank?createflags=4098")), Role::Login);
-        assert_eq!(classify(&info("page", "", "about:blank?createflags=274")), Role::Ignore);
-        assert_eq!(classify(&info("other", "SharedJSContext", "https://steamloopback.host/x")), Role::Ignore);
+        assert_eq!(
+            classify(&info("page", "Welcome", "https://store.steampowered.com/")),
+            Role::Web
+        );
+        assert_eq!(
+            classify(&info(
+                "page",
+                "Community",
+                "https://steamcommunity.com/app/1"
+            )),
+            Role::Web
+        );
+        assert_eq!(
+            classify(&info(
+                "page",
+                "Sign in to Steam",
+                "about:blank?createflags=4098"
+            )),
+            Role::Login
+        );
+        assert_eq!(
+            classify(&info("page", "", "about:blank?createflags=274")),
+            Role::Ignore
+        );
+        assert_eq!(
+            classify(&info(
+                "other",
+                "SharedJSContext",
+                "https://steamloopback.host/x"
+            )),
+            Role::Ignore
+        );
     }
 
     #[test]
     fn shared_requires_the_loopback_host_not_just_the_title() {
         assert_ne!(
-            classify(&info("page", "SharedJSContext", "https://store.steampowered.com/")),
+            classify(&info(
+                "page",
+                "SharedJSContext",
+                "https://store.steampowered.com/"
+            )),
             Role::Shared
         );
     }
 
     #[test]
     fn host_of_parses_absolute_urls_only() {
-        assert_eq!(host_of("https://store.steampowered.com/app").as_deref(), Some("store.steampowered.com"));
-        assert_eq!(host_of("https://steamloopback.host/index.html?a=b").as_deref(), Some("steamloopback.host"));
+        assert_eq!(
+            host_of("https://store.steampowered.com/app").as_deref(),
+            Some("store.steampowered.com")
+        );
+        assert_eq!(
+            host_of("https://steamloopback.host/index.html?a=b").as_deref(),
+            Some("steamloopback.host")
+        );
         assert_eq!(host_of("about:blank?createflags=274"), None);
     }
 
     #[test]
-    fn extract_root_returns_the_first_top_level_root_block() {
-        assert_eq!(extract_root(":root{--oms-bg:#000}").as_deref(), Some(":root{--oms-bg:#000}"));
-        // A `:root[...]` qualified rule is skipped in favour of the bare `:root` block.
+    fn extract_roots_keeps_every_top_level_bare_root_block() {
+        let base = "/* base */\n:root{--adw-window-bg:#222}\n:root:lang(de){a:1}\n.x{color:red}";
+        let overlay = ":root{color-scheme:dark}\n:root{--adw-window-bg:#000 !important}";
         assert_eq!(
-            extract_root(":root[data-x]{a:1} :root{--oms-bg:#111}").as_deref(),
-            Some(":root{--oms-bg:#111}")
+            extract_roots(&format!("{base}\n{overlay}")),
+            "/* base */\n:root{--adw-window-bg:#222}\n:root{color-scheme:dark}\n:root{--adw-window-bg:#000 !important}\n"
         );
-        assert_eq!(extract_root("body{color:red}"), None);
+    }
+
+    #[test]
+    fn extract_roots_skips_qualified_and_nested_root_rules() {
+        assert_eq!(
+            extract_roots(":root[data-x]{a:1} @media (x){:root{b:2}} :root{c:3}"),
+            ":root{c:3}\n"
+        );
+        assert_eq!(extract_roots("body{color:red}"), "");
     }
 }

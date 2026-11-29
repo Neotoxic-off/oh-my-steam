@@ -9,7 +9,7 @@ namespace OhMySteam.Core.Theming;
 public sealed partial record ThemeManifest(string Id, string Name, string Version, string Author, string? Description)
 {
     /// <summary>Theme ids are lowercase, used as folder names and in the settings channel.</summary>
-    [GeneratedRegex("^[a-z0-9-]{1,64}$")]
+    [GeneratedRegex(@"^[a-z0-9-]{1,64}\z")]
     public static partial Regex IdPattern();
 
     /// <summary>Parses and validates a manifest. On failure, <paramref name="manifest"/> is null and

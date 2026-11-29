@@ -17,6 +17,9 @@ public sealed class StoreEntry
     [JsonPropertyName("author")]
     public string Author { get; init; } = string.Empty;
 
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
     /// <summary>Git commit the theme's files are fetched from, so an entry never follows a moving branch.</summary>
     [JsonPropertyName("commit")]
     public string Commit { get; init; } = string.Empty;

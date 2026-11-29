@@ -52,10 +52,8 @@ static async Task<int> RunAsync(string[] args)
 
     string loaderJs = await File.ReadAllTextAsync(LoaderPath(), cts.Token).ConfigureAwait(false);
     string themeCss = await File.ReadAllTextAsync(themePath, cts.Token).ConfigureAwait(false);
-    string panelPath = Path.Combine(AppContext.BaseDirectory, "panel.js");
-    string? panelJs = File.Exists(panelPath) ? await File.ReadAllTextAsync(panelPath, cts.Token).ConfigureAwait(false) : null;
 
-    SteamThemeInjector injector = new SteamThemeInjector(cdpSession, loaderJs, panelJs);
+    SteamThemeInjector injector = new SteamThemeInjector(cdpSession, loaderJs);
     string report = await injector.InjectAsync(themeCss, cts.Token).ConfigureAwait(false);
     await Console.Error.WriteLineAsync(report).ConfigureAwait(false);
     return 0;

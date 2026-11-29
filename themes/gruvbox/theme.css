@@ -1,396 +1,48 @@
-/* Gruvbox: generated from the shared oh-my-steam token structure. */
-
-:root {
-  --oms-bg: #282828;
-  --oms-surface: #32302f;
-  --oms-surface-raised: #3c3836;
-  --oms-surface-active: #504945;
-  --oms-border: #3c3836;
-  --oms-scrollbar: #504945;
-  --oms-text: #ebdbb2;
-  --oms-text-muted: #d5c4a1;
-  --oms-text-subtle: #bdae93;
-  --oms-accent: #fabd2f;
-  --oms-accent-hover: #ffd75f;
-  --oms-on-accent: #282828;
-  --oms-playbar: #32302f;
-  --oms-scrim: #282828;
-  --oms-radius-small: 8px;
-  --oms-radius: 12px;
-  --oms-radius-large: 16px;
-  --oms-font: "Segoe UI Variable Text", "Segoe UI", "Motiva Sans", Arial, sans-serif;
-
-  --radius-sm: var(--oms-radius-small);
-  --radius-md: var(--oms-radius);
-  --radius-lg: var(--oms-radius-large);
-}
-
-body {
-  background: var(--oms-bg) !important;
-  font-family: var(--oms-font) !important;
-}
-
-/* Sentence case everywhere, like the Epic launcher. */
-* {
-  letter-spacing: normal !important;
-  text-transform: none !important;
-}
-
-{{SectionHeader/SectionHeader}},
-{{SectionHeader/LabelText}},
-{{GamePlaySummaryContainer/GamePlaySummaryHeader}},
-{{GameCarouselItemWidth/AppActivityDate}} {
-  color: var(--oms-text) !important;
-  font-size: 18px !important;
-  font-weight: 700 !important;
-}
-
-{{InPage/PlayBarLabel}} {
-  color: var(--oms-text-muted) !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-}
-
-{{PlayButtonContainer/ButtonText}} {
-  font-size: 18px !important;
-  font-weight: 700 !important;
-}
-
-*:focus-visible {
-  outline: 3px solid var(--oms-accent) !important;
-  outline-offset: 2px;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--oms-scrollbar);
-  background-clip: padding-box;
-  border: 2px solid transparent;
-  border-radius: 999px;
-}
-
-.title-area-highlight {
-  background: none !important;
-}
-
-/* Main window frame */
-
-{{ForceOpaqueBackground/Wrapper}},
-{{ForceOpaqueBackground/OuterFrame}},
-{{ForceOpaqueBackground/TopBar}},
-{{BottomBarContainer/BottomBar}} {
-  background: var(--oms-bg) !important;
-  background-image: none !important;
-}
-
-{{BottomBarContainer/BottomBar}} {
-  border-top: 1px solid var(--oms-border);
-}
-
-/* Top navigation as pills */
-
-{{SuperNavMenu}} > div {
-  padding: 4px 14px !important;
-  border-radius: 999px;
-  color: var(--oms-text-muted) !important;
-  font-family: var(--oms-font) !important;
-  font-weight: 600;
-  letter-spacing: 0 !important;
-  text-transform: none !important;
-}
-
-{{SuperNavMenu}} > div::after {
-  display: none !important;
-}
-
-{{SuperNavMenu}}:hover > div {
-  background: var(--oms-surface-raised);
-  color: var(--oms-text) !important;
-}
-
-{{SuperNavMenu/Selected}} > div {
-  background: var(--oms-surface-active);
-  color: var(--oms-text) !important;
-}
-
-/* Library: game list */
-
-{{LeftListMaxPercentage/LeftListSizableContainer}} > div,
-{{GameListHomeAndSearch}} {
-  background: var(--oms-bg) !important;
-  background-image: none !important;
-}
-
-{{HomeBox}} > a,
-{{ViewFiltersBar/SearchBar}} > div,
-div:has(> {{AdvancedSearchContainer/SearchInput}}) {
-  background: var(--oms-surface-raised) !important;
-  border-radius: var(--oms-radius) !important;
-}
-
-/* Row height stays Steam's: the list is virtualized with fixed row offsets. */
-{{GameListEntryContainer}} {
-  border-radius: var(--oms-radius-small);
-  font-size: 14px;
-  transition: background-color 120ms ease;
-}
-
-{{GameListEntryContainer}},
-{{GameListEntryContainer}} span {
-  color: var(--oms-text-subtle) !important;
-}
-
-{{GameListEntryContainer}}:hover {
-  background: var(--oms-surface-raised);
-}
-
-{{Installed/Installed}} {{GameListEntryContainer}},
-{{Installed/Installed}} {{GameListEntryContainer}} span {
-  color: var(--oms-text) !important;
-  font-weight: 600;
-}
-
-{{Installed/Selected}} {
-  background: var(--oms-surface-active) !important;
-  border-radius: var(--oms-radius-small);
-  box-shadow: inset 3px 0 0 var(--oms-accent);
-}
-
-{{Installed/Selected}} {{GameListEntryContainer}} span {
-  color: var(--oms-text) !important;
-}
-
-/* Library: game page */
-
-{{LeftListMaxPercentage/AppDetailsTransitionGroup}},
-{{HeaderLoaded/Glassy}} {
-  background: var(--oms-bg) !important;
-  background-image: none !important;
-}
-
-{{InPage/PlayBar}} {
-  background: var(--oms-playbar) !important;
-  background-image: none !important;
-}
-
-{{PlayButtonContainer/PlayButton}} {
-  background: var(--oms-accent) !important;
-  background-image: none !important;
-  border-radius: var(--oms-radius) !important;
-  color: var(--oms-on-accent) !important;
-  font-weight: 700;
-}
-
-{{PlayButtonContainer/PlayButton}}:hover {
-  background: var(--oms-accent-hover) !important;
-}
-
-/* Doubled class: Steam's own rule here is !important with a child combinator. */
-{{AppDetailsSectionContainer}}{{AppDetailsSectionContainer}},
-{{GamePlaySummaryContainer/SummaryCarouselContainer}},
-{{GameCarouselItemWidth/EventBody}} {
-  background: var(--oms-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--oms-border);
-  border-image: none !important;
-  border-radius: var(--oms-radius-large) !important;
-}
-
-{{GameCarouselItemWidth/PartnerEventFeatured}} {
-  background: var(--oms-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--oms-border) !important;
-  border-radius: var(--oms-radius-large);
-  overflow: hidden;
-}
-
-{{GameCarouselItemWidth/PartnerEventFeaturedHeader}},
-{{GameCarouselItemWidth/PartnerEventFeaturedHeader}} * {
-  background: var(--oms-accent) !important;
-  background-image: none !important;
-  color: var(--oms-on-accent) !important;
-}
-
-{{Spotlights/BackdropGlass}} {
-  background: linear-gradient(var(--oms-scrim) 0%, var(--oms-bg) 82px) !important;
-}
-
-/* Context menus */
-
-{{ContextMenuPosition/contextMenu}} {
-  background: var(--oms-surface-raised) !important;
-  border: 1px solid var(--oms-border);
-  border-radius: var(--oms-radius);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-}
-
-{{ContextMenuPosition/contextMenuItem}} {
-  border-radius: var(--oms-radius-small);
-}
-
-/* Dialogs (Properties, Settings) */
-
-{{ResponsivePageList/PagedSettingsDialog_PageListColumn}} {
-  background: var(--oms-surface) !important;
-}
-
-.DialogContentTransition,
-{{ResponsivePageList/PagedSettingsDialog_PageContent}} {
-  background: var(--oms-bg) !important;
-  background-image: none !important;
-}
-
-{{ResponsivePageList/PagedSettingsDialog_Title}} {
-  color: var(--oms-text) !important;
-}
-
-{{ResponsivePageList/PagedSettingsDialog_PageListItem}} {
-  margin: 2px 8px;
-  border-radius: var(--oms-radius-small);
-}
-
-{{ResponsivePageList/PagedSettingsDialog_PageListItem}}{{ResponsivePageList/Active}} {
-  background: var(--oms-surface-active) !important;
-}
-
-{{Field/Background}} {
-  background: var(--oms-surface) !important;
-  border-radius: var(--oms-radius);
-}
-
-.DialogInput {
-  background: var(--oms-surface-raised) !important;
-  border: 1px solid var(--oms-border) !important;
-  border-radius: var(--oms-radius-small) !important;
-}
-
-/* Friends list: Steam still uses readable class names here */
-
-.friendListHeaderContainer,
-.friendlistListContainer,
-.chatRoomListContainer,
-.friendListFooter {
-  background: var(--oms-bg) !important;
-  background-image: none !important;
-}
-
-.friendGroup {
-  background-image: none !important;
-}
-
-.FriendListInsetShadowTop,
-.FriendListInsetShadowBottom {
-  display: none !important;
-}
-
-.socialTabContainer .friendTab.activeTab,
-.friendsListSectionTitle {
-  background: var(--oms-surface-raised) !important;
-  border-radius: var(--oms-radius-small);
-}
-
-.friend:hover {
-  background: var(--oms-surface-raised) !important;
-  border-radius: var(--oms-radius-small);
-}
-
-.singleWindowFocusBar {
-  background: var(--oms-accent) !important;
-}
-
-
-/* Tooltips */
-
-{{TooltipContents}},
-{{TooltipChildren}} {
-  background: var(--oms-surface-raised) !important;
-  color: var(--oms-text) !important;
-  border: 1px solid var(--oms-border) !important;
-  border-radius: var(--oms-radius-small) !important;
-}
-
-/* Newer context menus (BasicContextMenu) */
-
-{{BasicContextMenuContainer}} {
-  background: var(--oms-surface-raised) !important;
-  border: 1px solid var(--oms-border) !important;
-  border-radius: var(--oms-radius) !important;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-}
-
-{{BasicContextMenuHeader}} {
-  color: var(--oms-text-muted) !important;
-}
-
-/* Downloads */
-
-{{DownloadBody}},
-{{DownloadStatusContainer}},
-{{DownloadGraphWrapper}} {
-  background: var(--oms-surface) !important;
-  background-image: none !important;
-  border-radius: var(--oms-radius) !important;
-}
-
-/* Notifications */
-
-{{NotificationsMenu}} {
-  background: var(--oms-surface-raised) !important;
-  border: 1px solid var(--oms-border) !important;
-  border-radius: var(--oms-radius) !important;
-}
-
-{{NotificationGroup}} {
-  border-radius: var(--oms-radius-small);
-}
-
-{{NotificationGroup}}:hover {
-  background: var(--oms-surface-active) !important;
-}
-
-{{NotificationHeader}},
-{{NotificationDescription}} {
-  color: var(--oms-text) !important;
-}
-
-/* Top bar tabs (titlebar), scrollbar container */
-
-{{TopBarTab}} {
-  color: var(--oms-text-muted) !important;
-}
-
-{{TopBarTab}}:hover {
-  color: var(--oms-text) !important;
-}
-
-{{ScrollBarCtn}} {
-  background: transparent !important;
-}
-
-
-/* Address/URL bar (the thin bar under the tabs on web views) */
-
-{{ForceOpaqueBackground/URLBar}} {
-  background: var(--oms-surface) !important;
-  border-bottom: 1px solid var(--oms-border) !important;
-}
-
-/* Alerts / banners */
-
-{{Alert}} {
-  background: var(--oms-surface-raised) !important;
-  color: var(--oms-text) !important;
-  border-radius: var(--oms-radius-small) !important;
-}
-
-{{AlertButton}} {
-  color: var(--oms-accent) !important;
+:root{color-scheme:dark !important}
+:root
+{
+    --adw-color-scheme: dark !important;
+    --adw-accent-bg-light: var(--adw-system-accent, #98971a) !important;
+    --adw-accent-bg-dark: var(--adw-system-accent, #98971a) !important;
+    --adw-destructive-bg-light: #cc241d !important;
+    --adw-destructive-bg-dark: #cc241d !important;
+    --adw-destructive-fg: #ffffff !important;
+    --adw-success-bg-light: #689d6a !important;
+    --adw-success-bg-dark: #689d6a !important;
+    --adw-success-fg: #ffffff !important;
+    --adw-warning-bg-light: #d79921 !important;
+    --adw-warning-bg-dark: #d79921 !important;
+    --adw-warning-fg: rgba(0, 0, 0, 0.8) !important;
+    --adw-error-bg-light: #cc241d !important;
+    --adw-error-bg-dark: #cc241d !important;
+    --adw-error-fg: #ffffff !important;
+    --adw-window-bg: #282828 !important;
+    --adw-window-fg: #ebdbb2 !important;
+    --adw-view-bg: #1d2021 !important;
+    --adw-view-fg: #ebdbb2 !important;
+    --adw-headerbar-bg: #3c3836 !important;
+    --adw-headerbar-fg: #ebdbb2 !important;
+    --adw-headerbar-backdrop: #282828 !important;
+    --adw-headerbar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-headerbar-darker-shade: rgba(0, 0, 0, 0.9) !important;
+    --adw-sidebar-bg: #3c3836 !important;
+    --adw-sidebar-fg: #ebdbb2 !important;
+    --adw-sidebar-backdrop: #282828 !important;
+    --adw-sidebar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-secondary-sidebar-bg: #3c3836 !important;
+    --adw-secondary-sidebar-fg: #ebdbb2 !important;
+    --adw-secondary-sidebar-backdrop: #282828 !important;
+    --adw-secondary-sidebar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-card-bg: rgba(255, 255, 255, 0.08) !important;
+    --adw-card-fg: #ebdbb2 !important;
+    --adw-card-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-dialog-bg: #3c3836 !important;
+    --adw-dialog-fg: #ebdbb2 !important;
+    --adw-popover-bg: #3c3836 !important;
+    --adw-popover-fg: #ebdbb2 !important;
+    --adw-popover-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-thumbnail-bg: #3c3836 !important;
+    --adw-thumbnail-fg: #ebdbb2 !important;
+    --adw-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-banner: #7d7d83 !important;
 }

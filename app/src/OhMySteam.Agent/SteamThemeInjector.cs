@@ -8,11 +8,10 @@ using OhMySteam.Core.Theming;
 namespace OhMySteam.Agent;
 
 /// <summary>Attaches to Steam's SharedJSContext over the loader pipe and injects a theme.</summary>
-internal sealed class SteamThemeInjector(CdpSession session, string loaderJs, string? panelJs = null)
+internal sealed class SteamThemeInjector(CdpSession session, string loaderJs)
 {
     private readonly CdpSession _session = session;
     private readonly string _loaderJs = loaderJs;
-    private readonly string? _panelJs = panelJs;
 
     /// <summary>Sanitizes the CSS, finds and attaches to SharedJSContext, then runs the loader.</summary>
     /// <returns>The loader's own report string, or a message explaining why nothing was injected.</returns>
@@ -44,13 +43,6 @@ internal sealed class SteamThemeInjector(CdpSession session, string loaderJs, st
         string evaluateParams = InjectionScript.BuildEvaluateParams(_loaderJs, themeCss);
         string response = await _session.SendAsync("Runtime.evaluate", evaluateParams, cancellationToken, sessionId)
             .ConfigureAwait(false);
-
-        if (_panelJs is not null)
-        {
-            string panelParams = $$"""{"expression":{{JsonSerializer.Serialize(_panelJs)}},"returnByValue":true,"awaitPromise":true}""";
-            await _session.SendAsync("Runtime.evaluate", panelParams, cancellationToken, sessionId).ConfigureAwait(false);
-        }
-
         return ReadEvaluateResult(response);
     }
 

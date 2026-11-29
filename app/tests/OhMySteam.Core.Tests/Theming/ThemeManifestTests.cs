@@ -22,6 +22,7 @@ public sealed class ThemeManifestTests
 
     [Theory]
     [InlineData("{ \"id\": \"Onyx\", \"name\": \"X\", \"version\": \"1\", \"author\": \"a\" }", "id")]
+    [InlineData("{ \"id\": \"onyx\\n\", \"name\": \"X\", \"version\": \"1\", \"author\": \"a\" }", "id")]
     [InlineData("{ \"id\": \"bad id\", \"name\": \"X\", \"version\": \"1\", \"author\": \"a\" }", "id")]
     [InlineData("{ \"id\": \"ok\", \"name\": \"\", \"version\": \"1\", \"author\": \"a\" }", "name")]
     [InlineData("{ \"id\": \"ok\", \"name\": \"X\", \"author\": \"a\" }", "version")]

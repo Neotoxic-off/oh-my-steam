@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'self' data:">
+<title>Steam preview</title>
+<!-- The shared base the theme overlays; trusted, shipped with the app. -->
+<link rel="stylesheet" href="_base.css">
+<style>
+  /* The mock is styled only through the base's --adw-* variables (and --oms-wallpaper), so the
+     selected theme's colours, radii, fonts and density show as they would in Steam. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--adw-text-font);
+    font-size: var(--adw-text-base-size, 15px);
+    background-color: var(--adw-window-bg);
+    background-image: var(--oms-wallpaper, none);
+    background-size: cover;
+    color: var(--adw-window-fg);
+    user-select: none;
+  }
+  .m-app { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; }
+  .m-transition { transition: background-color var(--adw-transition), color var(--adw-transition); }
+
+  .m-titlebar {
+    display: flex; align-items: center; gap: 16px; height: 32px; padding: 0 12px;
+    background: var(--adw-headerbar-bg); color: var(--adw-headerbar-fg); font-size: 13px;
+  }
+  .m-titlebar .m-spacer { flex: 1; }
+  .m-wallet { opacity: .75; }
+  .m-avatar {
+    width: 22px; height: 22px; border-radius: var(--adw-gameicon-radius, 4px);
+    background: linear-gradient(135deg, var(--adw-accent-bg), var(--adw-success)); position: relative;
+  }
+  .m-avatar::after {
+    content: ""; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--adw-user-online); border: 2px solid var(--adw-headerbar-bg);
+  }
+  .m-controls { display: flex; gap: 14px; opacity: .7; }
+
+  .m-nav {
+    display: flex; align-items: center; gap: 28px; height: 56px; padding: 0 20px;
+    background: var(--adw-headerbar-bg); color: var(--adw-headerbar-fg);
+    border-bottom: 1px solid var(--adw-headerbar-shade, transparent);
+  }
+  .m-arrows { display: flex; gap: 8px; opacity: .6; }
+  .m-tab { font-size: 20px; font-weight: 700; letter-spacing: .04em; opacity: .65; }
+  .m-tab.m-active { opacity: 1; color: var(--adw-accent); }
+
+  .m-body { display: grid; grid-template-columns: var(--adw-library-sidebar-min-width, 300px) 1fr 220px; min-height: 0; }
+
+  .m-sidebar {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--adw-sidebar-bg); color: var(--adw-sidebar-fg);
+    border-right: 1px solid var(--adw-sidebar-border, transparent);
+  }
+  .m-home { padding: 12px 16px; font-weight: 600; }
+  .m-search {
+    margin: 0 12px 8px; padding: 8px 12px; border-radius: var(--adw-button-radius);
+    background: var(--adw-view-bg); color: var(--adw-view-fg); opacity: .85; font-size: 13px;
+  }
+  .m-section {
+    padding: 10px 16px 4px; font-size: var(--adw-text-gamelist-section-size, 13px);
+    text-transform: uppercase; letter-spacing: .06em; opacity: .6;
+  }
+  .m-game {
+    display: flex; align-items: center; gap: 10px; margin: 1px 8px; padding: 0 8px;
+    height: calc(var(--adw-row-height, 54px) * .62); border-radius: var(--adw-button-radius);
+    font-size: var(--adw-text-gamelist-size, 14px);
+  }
+  .m-game.m-selected { background: var(--adw-accent-bg); color: var(--adw-accent-fg); }
+  .m-game.m-uninstalled { opacity: .5; }
+  .m-game.m-uninstalled .m-icon { filter: var(--adw-gameicon-uninstalled-filter, grayscale(100%)); }
+  .m-game .m-state { margin-left: auto; font-size: 12px; }
+  .m-running { color: var(--adw-success); }
+  .m-updating { color: var(--adw-warning); }
+  .m-icon { width: 20px; height: 20px; flex: none; border-radius: var(--adw-gameicon-radius, 4px); }
+  .m-g1 { background: linear-gradient(135deg, #3a6ea5, #9cc3e6); }
+  .m-g2 { background: linear-gradient(135deg, #a5543a, #e6b89c); }
+  .m-g3 { background: linear-gradient(135deg, #4f8a3a, #c3e69c); }
+  .m-g4 { background: linear-gradient(135deg, #6a3aa5, #c69ce6); }
+  .m-g5 { background: linear-gradient(135deg, #a53a6e, #e69cc3); }
+  .m-g6 { background: linear-gradient(135deg, #3aa59a, #9ce6dc); }
+  .m-g7 { background: linear-gradient(135deg, #a5953a, #e6dc9c); }
+
+  .m-main { position: relative; overflow: hidden; background: var(--adw-view-bg); color: var(--adw-view-fg); }
+  .m-hero {
+    height: 210px; position: relative; padding: 24px 28px; display: flex; align-items: flex-end;
+    background:
+      radial-gradient(circle at 75% 30%, rgba(255, 255, 255, .25), transparent 40%),
+      linear-gradient(160deg, #1b3d5f, #4a7aa8 55%, #9cc3e6);
+  }
+  .m-hero-title { font-size: var(--adw-text-largetitle-size, 26px); font-weight: 800; color: #ffffff; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+  .m-playbar {
+    display: flex; align-items: center; gap: 24px; padding: 16px 28px;
+    background: var(--adw-headerbar-bg); color: var(--adw-headerbar-fg);
+  }
+  .m-play {
+    padding: 10px 34px; border: 0; font: inherit; font-weight: 700; font-size: 17px;
+    border-radius: var(--adw-button-radius); background: var(--adw-success-bg, var(--adw-accent-bg));
+    color: var(--adw-success-fg, var(--adw-accent-fg));
+  }
+  .m-stat small { display: block; font-size: 11px; opacity: .6; text-transform: uppercase; }
+  .m-pill {
+    margin-left: auto; padding: 6px 14px; border-radius: var(--adw-button-pill-radius, 9999px);
+    background: var(--adw-card-bg); color: var(--adw-card-fg); font-size: 13px;
+  }
+  .m-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 18px 28px; }
+  .m-card { padding: 14px 16px; border-radius: var(--adw-card-radius); background: var(--adw-card-bg); color: var(--adw-card-fg); }
+  .m-card h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+  .m-progress { height: 6px; border-radius: 3px; background: var(--adw-view-bg); overflow: hidden; margin-top: 8px; }
+  .m-progress > div { width: 64%; height: 100%; background: var(--adw-accent-bg); }
+  .m-badge { display: inline-block; padding: 2px 8px; border-radius: var(--adw-button-pill-radius, 9999px); font-size: 12px; margin-top: 8px; }
+  .m-warn { background: var(--adw-warning-bg, var(--adw-warning)); color: var(--adw-warning-fg, #000000); }
+  .m-error { color: var(--adw-error); }
+  .m-link { color: var(--adw-accent); }
+
+  .m-popover {
+    position: absolute; left: 28px; top: 96px; width: 210px; padding: var(--adw-menu-padding, 6px);
+    border-radius: var(--adw-dialog-radius); background: var(--adw-popover-bg); color: var(--adw-popover-fg);
+    box-shadow: 0 6px 24px var(--adw-popover-shade, rgba(0, 0, 0, .4)); font-size: var(--adw-text-menu-size, 14px);
+  }
+  .m-popover div { padding: 7px 12px; border-radius: var(--adw-button-radius); }
+  .m-popover .m-hover { background: var(--adw-accent-bg); color: var(--adw-accent-fg); }
+  .m-popover hr { border: 0; border-top: 1px solid var(--adw-popover-shade, rgba(127, 127, 127, .3)); margin: 4px 0; }
+
+  .m-friends { background: var(--adw-secondary-sidebar-bg); color: var(--adw-secondary-sidebar-fg); padding: 10px 0; }
+  .m-friends h3 { margin: 0; padding: 6px 14px 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+  .m-friend { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: calc(var(--adw-row-height, 54px) * .8); }
+  .m-friend .m-icon { position: relative; width: 30px; height: 30px; }
+  .m-friend .m-icon::after {
+    content: ""; position: absolute; right: -3px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--adw-secondary-sidebar-bg); background: var(--adw-user-offline, #808080);
+  }
+  .m-friend.m-online .m-icon::after { background: var(--adw-user-online); }
+  .m-friend.m-ingame .m-icon::after { background: var(--adw-user-ingame); }
+  .m-friend small { display: block; font-size: 12px; opacity: .65; }
+  .m-friend.m-online small { color: var(--adw-user-online); opacity: 1; }
+  .m-friend.m-ingame small { color: var(--adw-user-ingame); opacity: 1; }
+  .m-friend.m-offline { opacity: .55; }
+
+  .m-footer {
+    display: flex; justify-content: space-between; align-items: center; height: 34px; padding: 0 16px; font-size: 13px;
+    background: var(--adw-headerbar-bg); color: var(--adw-headerbar-fg); border-top: 1px solid var(--adw-headerbar-shade, transparent);
+  }
+</style>
+<style id="oms-theme"></style>
+<script>
+  // Called by the app with the theme overlay CSS as a JSON string literal; never parsed as HTML.
+  window.omsSetTheme = (css) => { document.getElementById('oms-theme').textContent = css; };
+</script>
+</head>
+<body>
+<div class="m-app m-transition">
+  <div class="m-titlebar">
+    <span>Steam</span><span>View</span><span>Friends</span><span>Games</span><span>Help</span>
+    <span class="m-spacer"></span>
+    <span class="m-wallet">$24.50</span>
+    <span class="m-avatar"></span><span>player_one</span>
+    <span class="m-controls"><span>&#8212;</span><span>&#9633;</span><span>&#10005;</span></span>
+  </div>
+
+  <div class="m-nav">
+    <span class="m-arrows"><span>&#9664;</span><span>&#9654;</span></span>
+    <span class="m-tab">STORE</span>
+    <span class="m-tab m-active">LIBRARY</span>
+    <span class="m-tab">COMMUNITY</span>
+    <span class="m-tab">PLAYER_ONE</span>
+  </div>
+
+  <div class="m-body">
+    <aside class="m-sidebar">
+      <div class="m-home">Home</div>
+      <div class="m-search">Search</div>
+      <div class="m-section">Favorites (2)</div>
+      <div class="m-game m-selected"><span class="m-icon m-g1"></span>Hollow Reach</div>
+      <div class="m-game"><span class="m-icon m-g2"></span>Ember Rally<span class="m-state m-running">Running</span></div>
+      <div class="m-section">All games (5)</div>
+      <div class="m-game"><span class="m-icon m-g3"></span>Moss &amp; Iron</div>
+      <div class="m-game"><span class="m-icon m-g4"></span>Night Courier<span class="m-state m-updating">Update queued</span></div>
+      <div class="m-game m-uninstalled"><span class="m-icon m-g5"></span>Starfall Tactics</div>
+      <div class="m-game m-uninstalled"><span class="m-icon m-g6"></span>Tidebound</div>
+      <div class="m-game"><span class="m-icon m-g7"></span>Pixel Orchard</div>
+    </aside>
+
+    <main class="m-main">
+      <div class="m-hero"><span class="m-hero-title">Hollow Reach</span></div>
+      <div class="m-playbar">
+        <button class="m-play" type="button">&#9654; PLAY</button>
+        <span class="m-stat"><small>Last played</small>Yesterday</span>
+        <span class="m-stat"><small>Play time</small>42.3 hours</span>
+        <span class="m-stat"><small>Achievements</small>18/28</span>
+        <span class="m-pill">&#9881; Manage</span>
+      </div>
+      <div class="m-cards">
+        <div class="m-card">
+          <h4>Achievements</h4>
+          You've unlocked 18/28 (64%)
+          <div class="m-progress"><div></div></div>
+        </div>
+        <div class="m-card">
+          <h4>Activity</h4>
+          <span class="m-link">Patch 1.4 is live</span> &middot; 2 friends played this week
+          <br><span class="m-badge m-warn">Update queued</span>
+          <span class="m-error">&middot; Cloud sync failed</span>
+        </div>
+      </div>
+      <div class="m-popover">
+        <div class="m-hover">Play</div>
+        <div>Add to favorites</div>
+        <div>Manage</div>
+        <hr>
+        <div>Properties&hellip;</div>
+      </div>
+    </main>
+
+    <aside class="m-friends">
+      <h3>Friends</h3>
+      <div class="m-friend m-ingame"><span class="m-icon m-g2"></span><span>Kestrel<small>Ember Rally</small></span></div>
+      <div class="m-friend m-online"><span class="m-icon m-g4"></span><span>Juno<small>Online</small></span></div>
+      <div class="m-friend m-online"><span class="m-icon m-g6"></span><span>Bram<small>Online</small></span></div>
+      <div class="m-friend m-offline"><span class="m-icon m-g7"></span><span>Ostra<small>Offline</small></span></div>
+    </aside>
+  </div>
+
+  <div class="m-footer"><span>&#8595; Manage downloads</span><span>Friends &amp; Chat</span></div>
+</div>
+</body>
+</html>

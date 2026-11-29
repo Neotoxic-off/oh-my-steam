@@ -6,6 +6,24 @@
  * (.maincontent, .search_page, .home_page_body_ctn, .market_*, .game_bg) so they stay scoped.
  */
 
+/* ---- Palette: the web pages' --oms-* names, derived from the theme's --adw-* variables ---- */
+:root {
+    --oms-bg: var(--adw-window-bg);
+    --oms-surface: var(--adw-view-bg);
+    --oms-surface-raised: var(--adw-popover-bg);
+    --oms-surface-active: color-mix(in srgb, var(--adw-window-fg) 12%, var(--adw-view-bg));
+    --oms-border: color-mix(in srgb, var(--adw-window-fg) 15%, transparent);
+    --oms-scrollbar: color-mix(in srgb, var(--adw-window-fg) 30%, transparent);
+    --oms-text: var(--adw-window-fg);
+    --oms-text-muted: color-mix(in srgb, var(--adw-window-fg) 80%, transparent);
+    --oms-text-subtle: color-mix(in srgb, var(--adw-window-fg) 60%, transparent);
+    --oms-accent: var(--adw-accent-bg);
+    --oms-accent-hover: color-mix(in srgb, var(--adw-accent-bg) 85%, white);
+    --oms-on-accent: var(--adw-accent-fg);
+    --oms-radius: var(--adw-card-radius);
+    --oms-radius-small: var(--adw-button-radius);
+}
+
 /* ---- Page background ----------------------------------------------------- */
 html,
 body.v6,

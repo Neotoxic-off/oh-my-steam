@@ -83,7 +83,13 @@ impl CdpClient {
         loop {
             // SAFETY: `read` is a valid handle; the buffer and count are valid for the read.
             let ok = unsafe {
-                ReadFile(read, buffer.as_mut_ptr(), CHUNK, &raw mut read_bytes, std::ptr::null_mut())
+                ReadFile(
+                    read,
+                    buffer.as_mut_ptr(),
+                    CHUNK,
+                    &raw mut read_bytes,
+                    std::ptr::null_mut(),
+                )
             };
             if ok == 0 || read_bytes == 0 {
                 break;
@@ -125,7 +131,15 @@ fn write_all(handle: HANDLE, mut data: &[u8]) -> bool {
         let mut written = 0u32;
         let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
         // SAFETY: `handle` is valid; `data` is valid for `len` bytes.
-        let ok = unsafe { WriteFile(handle, data.as_ptr(), len, &raw mut written, std::ptr::null_mut()) };
+        let ok = unsafe {
+            WriteFile(
+                handle,
+                data.as_ptr(),
+                len,
+                &raw mut written,
+                std::ptr::null_mut(),
+            )
+        };
         if ok == 0 || written == 0 {
             return false;
         }

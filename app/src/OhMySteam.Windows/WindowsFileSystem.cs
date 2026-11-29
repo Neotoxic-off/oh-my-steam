@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using OhMySteam.Core.Install;
 
@@ -12,4 +13,30 @@ public sealed class WindowsFileSystem : IFileSystem
         File.Copy(source, destination, overwrite);
 
     public void DeleteFile(string path) => File.Delete(path);
+
+    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+
+    public void WriteAllText(string path, string contents) => File.WriteAllText(path, contents);
+
+    public void MoveFile(string source, string destination, bool overwrite) =>
+        File.Move(source, destination, overwrite);
+
+    public bool TryReadAllText(string path, [NotNullWhen(true)] out string? contents)
+    {
+        try
+        {
+            contents = File.ReadAllText(path);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            contents = null;
+            return false;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            contents = null;
+            return false;
+        }
+    }
 }

@@ -36,4 +36,28 @@ public sealed class ThemePaletteTests
     {
         ThemePalette.ExtractRootBlock("body { color: red; }").Should().BeNull();
     }
+
+    [Fact]
+    public void ExtractSwatches_ReturnsSurfaceColoursInDisplayOrder()
+    {
+        const string Css = """
+            :root{color-scheme:dark !important}
+            :root {
+                --adw-window-fg: #eceff4 !important;
+                --adw-accent-bg-dark: var(--adw-system-accent, #88c0d0) !important;
+                --adw-view-bg: light-dark(#ffffff, #3b4252) !important;
+                --adw-sidebar-bg: rgba(0, 0, 0, 0.5) !important;
+                --adw-window-bg: #2e3440 !important;
+                --adw-card-bg: #123456 !important;
+            }
+            """;
+
+        ThemePalette.ExtractSwatches(Css).Should().Equal("#2e3440", "#3b4252", "#88c0d0", "#eceff4");
+    }
+
+    [Fact]
+    public void ExtractSwatches_IgnoresEightDigitHex()
+    {
+        ThemePalette.ExtractSwatches(":root { --adw-window-bg: #11223344; }").Should().BeEmpty();
+    }
 }

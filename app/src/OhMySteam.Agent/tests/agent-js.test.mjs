@@ -1,7 +1,7 @@
-// Offline tests for the injected agent scripts (loader.js, panel.js, web.css injector).
+// Offline tests for the injected agent scripts (loader.js and the DLL bootstrapper).
 // They run in plain Node against a hand-built fake DOM, webpack registry and g_PopupManager, so the
 // theming logic — token resolution, every popup/submenu getting the <style>, re-application after a
-// reload or DOM churn, the panel tab — is verified without restarting Steam. Run: node agent-js.test.mjs
+// reload or DOM churn — is verified without restarting Steam. Run: node agent-js.test.mjs
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -149,64 +149,15 @@ console.log('loader.js');
   check('themes a submenu created later (popup callback)', !!styleOf(later));
 }
 
-// ---- panel.js --------------------------------------------------------------
-console.log('panel.js');
-{
-  const popups = [popup('SP Desktop_uid0')];
-  installGlobals(popups);
-  // panel.js is a self-invoking expression: evaluating the file runs it and yields its result.
-  const out = JSON.parse(loadScript('panel.js'));
-  const doc = popups[0]._doc;
-
-  check('panel reports ok', out.ok === true);
-  check('builds the theme grid and options', out.themes >= 6 && out.options >= 1);
-  check('falls back to a pill when no nav is present', out.trigger === 'pill');
-  check('pill is labelled oh-my-steam', doc.getElementById('oms-gear') && doc.getElementById('oms-gear').innerHTML.includes('oh-my-steam'));
-  check('mounts the overlay panel', !!doc.getElementById('oms-panel'));
-}
-
-// ---- panel.js: real tab cloned into the nav ---------------------------------
-console.log('panel.js nav tab');
-{
-  const popups = [popup('SP Desktop_uid0')];
-  installGlobals(popups);
-  const doc = popups[0]._doc;
-  const strip = doc.createElement('div'); strip.className = 'main_nav';
-  for (const label of ['Store', 'Library', 'Community']) {
-    const tab = doc.createElement('a'); tab.className = 'tab_link';
-    const span = doc.createElement('span'); span.textContent = label;
-    tab.appendChild(span); strip.appendChild(tab);
-  }
-  doc.body.appendChild(strip);
-
-  const out = JSON.parse(loadScript('panel.js'));
-  const mine = doc.getElementById('oms-gear');
-  check('uses a real nav tab, not a pill', out.trigger === 'tab');
-  check('inserts the tab into the nav strip', mine && mine.parentElement === strip && strip.children.length === 4);
-  check('labels the cloned tab oh-my-steam', mine && mine.textContent === 'oh-my-steam');
-  check('keeps the native tab class', mine && mine.className.includes('tab_link'));
-
-  const click = (target) => doc.listeners.filter((l) => l.type === 'click')
-    .forEach((l) => l.fn({ target, preventDefault() {}, stopPropagation() {} }));
-  const label = [...mine.children][0] || mine; // click lands on a child, as in Steam
-  click(label);
-  check('clicking inside the tab opens the panel', doc.getElementById('oms-panel').classList.contains('open'));
-
-  strip.children = strip.children.filter((c) => c !== mine);
-  doc.observers.forEach((o) => o.cb());
-  check('re-adds the tab when the nav rebuilds', !!doc.getElementById('oms-gear'));
-}
-
 // ---- DLL bootstrapper: same wrapper the injector builds and re-runs on refresh ----
 console.log('loader_boot wrapper');
 {
-  // Mirror native loader_boot: wait for webpack + g_PopupManager, then load(css) and run panel().
+  // Mirror native loader_boot: wait for webpack + g_PopupManager, then load(css).
   const css = 'body{background:red}';
   const loaderText = readFileSync(join(AGENT, 'loader.js'), 'utf8');
-  const panelText = readFileSync(join(AGENT, 'panel.js'), 'utf8');
-  const boot = `(()=>{const css=${JSON.stringify(css)};const load=${loaderText};const panel=()=>{${panelText}};`
+  const boot = `(()=>{const css=${JSON.stringify(css)};const load=${loaderText};`
     + `const ready=()=>Object.keys(window).some(k=>k.startsWith('webpackChunk'))&&window.g_PopupManager;`
-    + `const run=()=>{try{if(!ready())return setTimeout(run,200);load(css);panel();}catch(e){setTimeout(run,300);}};run();})()`;
+    + `const run=()=>{try{if(!ready())return setTimeout(run,200);load(css);}catch(e){setTimeout(run,300);}};run();})()`;
 
   const popups = [popup('SP Desktop_uid0')];
   installGlobals(popups);
@@ -214,7 +165,6 @@ console.log('loader_boot wrapper');
   try { (0, eval)(boot); } catch (e) { valid = false; console.log('  boot threw: ' + e.message); }
   check('boot wrapper is valid JS and runs', valid);
   check('boot applies the theme once ready', !!styleOf(popups[0]));
-  check('boot mounts the panel pill/tab once ready', !!popups[0]._doc.getElementById('oms-gear'));
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILED`);

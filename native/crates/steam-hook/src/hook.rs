@@ -285,7 +285,11 @@ mod relay {
             fn new() -> Option<Event> {
                 // SAFETY: an unnamed, manual-reset, initially-unsignalled event.
                 let handle = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
-                if handle.is_null() { None } else { Some(Event(handle)) }
+                if handle.is_null() {
+                    None
+                } else {
+                    Some(Event(handle))
+                }
             }
         }
 
@@ -321,7 +325,9 @@ mod relay {
 
         /// Waits for an agent to connect to the pipe.
         pub fn connect(handle: HANDLE) -> bool {
-            let Some(event) = Event::new() else { return false };
+            let Some(event) = Event::new() else {
+                return false;
+            };
             let mut op = overlapped(event.0);
             // SAFETY: `handle` is a valid overlapped pipe; `op` lives across the wait in `finish`.
             let started = unsafe { ConnectNamedPipe(handle, &raw mut op) };
@@ -342,20 +348,38 @@ mod relay {
             let mut op = overlapped(event.0);
             let len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
             // SAFETY: `handle` is valid; `buffer`/`op` live across the wait in `finish`.
-            let started =
-                unsafe { ReadFile(handle, buffer.as_mut_ptr(), len, std::ptr::null_mut(), &raw mut op) };
-            finish(handle, &mut op, started).map(|moved| moved as usize).filter(|&n| n > 0)
+            let started = unsafe {
+                ReadFile(
+                    handle,
+                    buffer.as_mut_ptr(),
+                    len,
+                    std::ptr::null_mut(),
+                    &raw mut op,
+                )
+            };
+            finish(handle, &mut op, started)
+                .map(|moved| moved as usize)
+                .filter(|&n| n > 0)
         }
 
         /// Writes the whole slice, returning false on error.
         pub fn write_all(handle: HANDLE, mut data: &[u8]) -> bool {
             while !data.is_empty() {
-                let Some(event) = Event::new() else { return false };
+                let Some(event) = Event::new() else {
+                    return false;
+                };
                 let mut op = overlapped(event.0);
                 let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
                 // SAFETY: `handle` is valid; `data`/`op` live across the wait in `finish`.
-                let started =
-                    unsafe { WriteFile(handle, data.as_ptr(), len, std::ptr::null_mut(), &raw mut op) };
+                let started = unsafe {
+                    WriteFile(
+                        handle,
+                        data.as_ptr(),
+                        len,
+                        std::ptr::null_mut(),
+                        &raw mut op,
+                    )
+                };
                 let Some(moved) = finish(handle, &mut op, started) else {
                     return false;
                 };
@@ -394,7 +418,13 @@ mod relay {
         loop {
             // SAFETY: `cdp_read` is valid; buffer and count are valid for the read.
             let ok = unsafe {
-                ReadFile(cdp_read, buffer.as_mut_ptr(), CHUNK, &raw mut read_bytes, std::ptr::null_mut())
+                ReadFile(
+                    cdp_read,
+                    buffer.as_mut_ptr(),
+                    CHUNK,
+                    &raw mut read_bytes,
+                    std::ptr::null_mut(),
+                )
             };
             if ok == 0 || read_bytes == 0 {
                 break;
@@ -454,7 +484,13 @@ mod relay {
             let len = u32::try_from(data.len()).unwrap_or(u32::MAX);
             // SAFETY: `dst` is a valid handle; `data` is valid for `len` bytes.
             let ok = unsafe {
-                WriteFile(dst, data.as_ptr(), len, &raw mut written, std::ptr::null_mut())
+                WriteFile(
+                    dst,
+                    data.as_ptr(),
+                    len,
+                    &raw mut written,
+                    std::ptr::null_mut(),
+                )
             };
             if ok == 0 || written == 0 {
                 return false;

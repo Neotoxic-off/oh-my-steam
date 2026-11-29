@@ -17,6 +17,8 @@ dotnet_diagnostic.CA1303.severity = none
 # WinUI requires App, Window and x:Bind view-model types to be public for the XAML compiler.
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1724.severity = none
+# UI code must resume on the UI thread after an await, which is ConfigureAwait's default.
+dotnet_diagnostic.CA2007.severity = none
 
 [src/OhMySteam.Agent/**.cs]
 # ConfigureAwait is a library concern; this console app has no synchronization context.

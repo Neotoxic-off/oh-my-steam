@@ -1,0 +1,81 @@
+:root{color-scheme:dark !important}
+:root
+{
+    --adw-color-scheme: dark !important;
+    --adw-accent-bg-light: #d7263d !important;
+    --adw-accent-bg-dark: #d7263d !important;
+    --adw-accent-fg: #ffffff !important;
+    --adw-accent: #ff6b7a !important;
+    --adw-destructive-bg-light: #ff4d4d !important;
+    --adw-destructive-bg-dark: #ff4d4d !important;
+    --adw-destructive-fg: #1a0000 !important;
+    --adw-success-bg-light: #8fbf5a !important;
+    --adw-success-bg-dark: #8fbf5a !important;
+    --adw-success-fg: #0d1404 !important;
+    --adw-warning-bg-light: #e0a43a !important;
+    --adw-warning-bg-dark: #e0a43a !important;
+    --adw-warning-fg: #1a0f00 !important;
+    --adw-error-bg-light: #ff4d4d !important;
+    --adw-error-bg-dark: #ff4d4d !important;
+    --adw-error-fg: #1a0000 !important;
+    --adw-window-bg: #0d0607 !important;
+    --adw-window-fg: #f3e6e6 !important;
+    --adw-view-bg: #120809 !important;
+    --adw-view-fg: #f3e6e6 !important;
+    --adw-headerbar-bg: #080304 !important;
+    --adw-headerbar-fg: #f3e6e6 !important;
+    --adw-headerbar-backdrop: #0d0607 !important;
+    --adw-headerbar-border: #f3e6e6 !important;
+    --adw-headerbar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-sidebar-bg: #0a0405 !important;
+    --adw-sidebar-fg: #f3e6e6 !important;
+    --adw-sidebar-backdrop: #0d0607 !important;
+    --adw-sidebar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-secondary-sidebar-bg: #100607 !important;
+    --adw-secondary-sidebar-fg: #f3e6e6 !important;
+    --adw-secondary-sidebar-backdrop: #0d0607 !important;
+    --adw-secondary-sidebar-border: rgba(0, 0, 0, 0.36) !important;
+    --adw-secondary-sidebar-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-card-bg: rgba(255, 60, 60, 0.05) !important;
+    --adw-card-fg: #f3e6e6 !important;
+    --adw-card-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-dialog-bg: #160809 !important;
+    --adw-dialog-fg: #f3e6e6 !important;
+    --adw-popover-bg: #1c0b0d !important;
+    --adw-popover-fg: #f3e6e6 !important;
+    --adw-popover-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-thumbnail-bg: #1c0b0d !important;
+    --adw-thumbnail-fg: #f3e6e6 !important;
+    --adw-shade: rgba(0, 0, 0, 0.36) !important;
+    --adw-user-online: #ff6b7a !important;
+    --adw-user-ingame: #8fbf5a !important;
+    --adw-accent-red: #ff4d4d !important;
+    --adw-accent-green: #8fbf5a !important;
+    --adw-accent-yellow: #e0a43a !important;
+    --adw-accent-purple: #d7263d !important;
+    --adw-accent-pink: #d7263d !important;
+    --adw-accent-blue: #d7263d !important;
+    --adw-text-font: "Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI", sans-serif !important;
+    --adw-card-radius: 0 !important;
+    --adw-button-radius: 0 !important;
+    --adw-button-pill-radius: 2px !important;
+    --adw-gameicon-radius: 0 !important;
+    --adw-dialog-radius: 0 !important;
+    --adw-menu-radius: 0 !important;
+    --adw-menu-item-radius: 0 !important;
+    --adw-entry-radius: 0 !important;
+    --adw-checkbox-radius: 0 !important;
+    --adw-row-height: 44px !important;
+    --adw-list-header-height: 28px !important;
+    --adw-text-base-size: 14px !important;
+    --adw-transition-duration: 90ms !important;
+    --adw-transition-curve: linear !important;
+    --adw-transition: 90ms linear !important;
+    --adw-card-shadow: 0 0 0 1px rgba(215, 38, 61, 0.45) !important;
+    --adw-card-outline: inset 0 -1px rgba(215, 38, 61, 0.35) !important;
+    --oms-wallpaper: repeating-linear-gradient(115deg, transparent 0 46px, rgba(215, 38, 61, 0.07) 46px 48px, transparent 48px 120px) !important;
+}
+body.DesktopUI div._1ENHEsrSLcTRtPQFl1F-wL
+{
+    background: var(--oms-wallpaper), var(--adw-window-bg) !important;
+}

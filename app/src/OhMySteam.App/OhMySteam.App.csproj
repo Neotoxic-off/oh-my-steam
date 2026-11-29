@@ -25,4 +25,13 @@
   <ItemGroup>
     <ProjectReference Include="..\OhMySteam.Windows\OhMySteam.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The pinned store key: rotating it means replacing store/signing-key.pub. -->
+    <EmbeddedResource Include="..\..\..\store\signing-key.pub" LogicalName="OhMySteam.App.signing-key.pub" />
+    <!-- Trusted runtime files written to the active folder on apply; the preview page reads _base.css too. -->
+    <Content Include="..\OhMySteam.Agent\loader.js" Link="Assets\loader.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\OhMySteam.Agent\web.css" Link="Assets\web.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\themes\_base.css" Link="Assets\_base.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\preview.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

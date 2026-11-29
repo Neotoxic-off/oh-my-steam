@@ -40,7 +40,11 @@ pub fn create(name: &str) -> Option<HANDLE> {
             std::ptr::null(),
         )
     };
-    if handle == INVALID_HANDLE_VALUE { None } else { Some(handle) }
+    if handle == INVALID_HANDLE_VALUE {
+        None
+    } else {
+        Some(handle)
+    }
 }
 
 fn current_user_sid() -> Option<String> {
@@ -71,7 +75,13 @@ fn query_token_user(token: HANDLE) -> Option<String> {
     let mut buffer = vec![0u8; needed as usize];
     // SAFETY: `buffer` holds `needed` bytes, matching the length passed.
     let got = unsafe {
-        GetTokenInformation(token, TokenUser, buffer.as_mut_ptr().cast(), needed, &raw mut needed)
+        GetTokenInformation(
+            token,
+            TokenUser,
+            buffer.as_mut_ptr().cast(),
+            needed,
+            &raw mut needed,
+        )
     };
     if got == 0 {
         return None;

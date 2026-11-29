@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace OhMySteam.Core.Store;
@@ -30,7 +31,7 @@ public static class StoreIndexLoader
 
         try
         {
-            index = JsonSerializer.Deserialize(indexBytes, CoreJsonContext.Default.StoreIndex);
+            index = JsonSerializer.Deserialize(WithoutByteOrderMark(indexBytes), CoreJsonContext.Default.StoreIndex);
         }
         catch (JsonException exception)
         {
@@ -47,4 +48,8 @@ public static class StoreIndexLoader
         error = null;
         return true;
     }
+
+    /// <summary>The signature covers the raw bytes, but the JSON reader rejects a leading UTF-8 BOM.</summary>
+    private static ReadOnlySpan<byte> WithoutByteOrderMark(ReadOnlySpan<byte> bytes) =>
+        bytes.StartsWith(Encoding.UTF8.Preamble) ? bytes[Encoding.UTF8.Preamble.Length..] : bytes;
 }

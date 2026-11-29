@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using AwesomeAssertions;
 using OhMySteam.Core.Install;
@@ -91,14 +90,4 @@ public sealed class SteamInstallerTests
         public string? FindSteamDirectory() => directory;
     }
 
-    private sealed class FakeFileSystem(params string[] existing) : IFileSystem
-    {
-        private readonly HashSet<string> _files = new(existing, StringComparer.OrdinalIgnoreCase);
-
-        public bool FileExists(string path) => _files.Contains(path);
-
-        public void CopyFile(string source, string destination, bool overwrite) => _files.Add(destination);
-
-        public void DeleteFile(string path) => _files.Remove(path);
-    }
 }
