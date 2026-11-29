@@ -373,3 +373,22 @@ div:has(> {{AdvancedSearchContainer/SearchInput}}) {
 {{ScrollBarCtn}} {
   background: transparent !important;
 }
+
+/* Address/URL bar (the thin bar under the tabs on web views) */
+
+{{ForceOpaqueBackground/URLBar}} {
+  background: var(--oms-surface) !important;
+  border-bottom: 1px solid var(--oms-border) !important;
+}
+
+/* Alerts / banners */
+
+{{Alert}} {
+  background: var(--oms-surface-raised) !important;
+  color: var(--oms-text) !important;
+  border-radius: var(--oms-radius-small) !important;
+}
+
+{{AlertButton}} {
+  color: var(--oms-accent) !important;
+}
