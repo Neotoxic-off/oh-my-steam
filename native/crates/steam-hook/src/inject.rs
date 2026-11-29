@@ -164,17 +164,29 @@ fn run_loader(client: &Arc<CdpClient>, call: &str, session: &str) {
     log::line("loader did not become ready");
 }
 
-/// Dev probe: log every class token the loader resolved from Steam's webpack, so the theme CSS can
-/// be written against the real vocabulary.
+/// Dev probe: log each token's distinct-class count (count 1 = uniquely resolvable, safe to use as
+/// `{{Name}}`) and any CSS custom properties Steam defines on the root, so the theme can both target
+/// unique tokens and override Steam's own design variables.
 fn probe_tokens(client: &Arc<CdpClient>, session: &str) {
-    let probe = "(()=>{const s=window.__ohMySteam;\
-        return s&&s.index?JSON.stringify([...s.index.keys()].sort()):'';})()";
-    if let Some(value) = evaluate(client, probe, session)
+    let counts = "(()=>{const s=window.__ohMySteam;if(!s||!s.index)return'';const o={};\
+        for(const[k,mods]of s.index){o[k]=new Set(mods.map(m=>m[k])).size;}return JSON.stringify(o);})()";
+    if let Some(value) = probe_value(client, counts, session) {
+        log::line(&format!("tokencounts: {value}"));
+    }
+
+    let vars = "(()=>{const m=g_PopupManager.GetExistingPopup('SP Desktop_uid0');\
+        if(!m||!m.m_popup)return'';const cs=getComputedStyle(m.m_popup.document.documentElement);\
+        const out=[];for(let i=0;i<cs.length;i++){const p=cs[i];\
+        if(p.startsWith('--'))out.push(p+': '+cs.getPropertyValue(p).trim());}return JSON.stringify(out);})()";
+    if let Some(value) = probe_value(client, vars, session) {
+        log::line(&format!("cssvars: {value}"));
+    }
+}
+
+fn probe_value(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<String> {
+    evaluate(client, expression, session)
         .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
         .filter(|value| !value.is_empty())
-    {
-        log::line(&format!("tokens: {value}"));
-    }
 }
 
 /// Dev probe: log the DOM structure around the top nav tabs so the panel can inject a real tab
