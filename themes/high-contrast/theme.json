@@ -3,5 +3,6 @@
     "name":  "High Contrast",
     "id":  "high-contrast",
     "description":  "Maximum contrast and thick focus rings for accessibility.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

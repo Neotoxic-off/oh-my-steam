@@ -3,5 +3,6 @@
     "name":  "Onyx",
     "id":  "onyx",
     "description":  "Flat near-black store look with a bright blue accent.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

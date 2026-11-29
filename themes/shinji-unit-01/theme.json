@@ -3,5 +3,6 @@
     "name": "Shinji Unit-01",
     "version": "0.1.0",
     "author": "oh-my-steam",
-    "description": "Neon Genesis Evangelion: Purple armour and HUD green: monospace, ultra-dense rows, hairline borders, a hex grid and no animation."
+    "description": "Neon Genesis Evangelion: Purple armour and HUD green: monospace, ultra-dense rows, hairline borders, a hex grid and no animation.",
+    "tags": ["anime"]
 }

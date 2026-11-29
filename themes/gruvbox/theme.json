@@ -3,5 +3,6 @@
     "name":  "Gruvbox",
     "id":  "gruvbox",
     "description":  "Retro warm palette with a golden accent.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

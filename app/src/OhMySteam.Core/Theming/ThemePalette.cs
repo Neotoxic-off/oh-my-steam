@@ -8,20 +8,17 @@ namespace OhMySteam.Core.Theming;
 /// <summary>Pulls a theme's palette out of its CSS so it can be reused on Steam's web pages.</summary>
 public static partial class ThemePalette
 {
-    /// <summary>The variables shown as a theme's colour swatches, in display order.</summary>
-    private static readonly string[] SwatchVariables =
-        ["--adw-window-bg", "--adw-sidebar-bg", "--adw-view-bg", "--adw-accent-bg-dark", "--adw-window-fg"];
-
     [GeneratedRegex(@"(?<name>--adw-[a-z-]+)\s*:\s*(?<value>[^;}]*)")]
     private static partial Regex Declaration();
 
     [GeneratedRegex("#[0-9a-fA-F]{6}(?![0-9a-fA-F])")]
     private static partial Regex HexColour();
 
-    /// <summary>Returns up to five <c>#rrggbb</c> colours a theme sets on its main surfaces.</summary>
+    /// <summary>The <c>#rrggbb</c> colours a theme sets on its main surfaces, one slot per role, null where
+    /// the theme does not set that variable to a 6-digit hex.</summary>
     /// <remarks>shortcut: takes the last 6-digit hex in each value (the dark side of <c>light-dark()</c>,
     /// the fallback of <c>var()</c>) and skips rgba/named colours; resolve real CSS values if themes need it.</remarks>
-    public static IReadOnlyList<string> ExtractSwatches(string css)
+    public static ThemeSwatches ExtractSwatches(string css)
     {
         ArgumentNullException.ThrowIfNull(css);
 
@@ -31,16 +28,13 @@ public static partial class ThemePalette
             declarations[match.Groups["name"].Value] = match.Groups["value"].Value;
         }
 
-        List<string> swatches = [];
-        foreach (string variable in SwatchVariables)
-        {
-            if (declarations.TryGetValue(variable, out string? value) && HexColour().Matches(value) is { Count: > 0 } colours)
-            {
-                swatches.Add(colours[^1].Value);
-            }
-        }
+        string? Hex(string variable) =>
+            declarations.TryGetValue(variable, out string? value) && HexColour().Matches(value) is { Count: > 0 } colours
+                ? colours[^1].Value
+                : null;
 
-        return swatches;
+        return new ThemeSwatches(
+            Hex("--adw-window-bg"), Hex("--adw-sidebar-bg"), Hex("--adw-view-bg"), Hex("--adw-accent-bg-dark"), Hex("--adw-window-fg"));
     }
 
     /// <summary>True when a <c>#rrggbb</c> colour reads as dark (perceived brightness below half).</summary>

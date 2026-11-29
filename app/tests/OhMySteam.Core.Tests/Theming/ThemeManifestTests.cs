@@ -11,13 +11,13 @@ public sealed class ThemeManifestTests
     public void TryParse_WithValidManifest_ReturnsManifest()
     {
         const string Json = """
-            { "id": "onyx", "name": "Onyx", "version": "0.1.0", "author": "oh-my-steam", "description": "Dark" }
+            { "id": "onyx", "name": "Onyx", "version": "0.1.0", "author": "oh-my-steam", "description": "Dark", "tags": ["classic"] }
             """;
 
         bool ok = ThemeManifest.TryParse(Json, out ThemeManifest? manifest, out _);
 
         ok.Should().BeTrue();
-        manifest.Should().Be(new ThemeManifest("onyx", "Onyx", "0.1.0", "oh-my-steam", "Dark"));
+        manifest.Should().BeEquivalentTo(new ThemeManifest("onyx", "Onyx", "0.1.0", "oh-my-steam", "Dark", ["classic"]));
     }
 
     [Theory]
@@ -27,6 +27,8 @@ public sealed class ThemeManifestTests
     [InlineData("{ \"id\": \"ok\", \"name\": \"\", \"version\": \"1\", \"author\": \"a\" }", "name")]
     [InlineData("{ \"id\": \"ok\", \"name\": \"X\", \"author\": \"a\" }", "version")]
     [InlineData("{ \"id\": \"ok\", \"name\": \"X\", \"version\": \"1\" }", "author")]
+    [InlineData("{ \"id\": \"ok\", \"name\": \"X\", \"version\": \"1\", \"author\": \"a\", \"tags\": [\"retro\"] }", "tags")]
+    [InlineData("{ \"id\": \"ok\", \"name\": \"X\", \"version\": \"1\", \"author\": \"a\", \"tags\": [\"anime\", \"anime\"] }", "tags")]
     public void TryParse_WithInvalidField_FailsAndNamesIt(string json, string field)
     {
         bool ok = ThemeManifest.TryParse(json, out ThemeManifest? manifest, out IReadOnlyList<string> errors);
@@ -34,6 +36,15 @@ public sealed class ThemeManifestTests
         ok.Should().BeFalse();
         manifest.Should().BeNull();
         errors.Should().Contain(e => e.Contains(field));
+    }
+
+    [Fact]
+    public void TryParse_WithoutTags_ReturnsEmptyTags()
+    {
+        bool ok = ThemeManifest.TryParse("""{ "id": "ok", "name": "X", "version": "1", "author": "a" }""", out ThemeManifest? manifest, out _);
+
+        ok.Should().BeTrue();
+        (manifest?.Tags).Should().NotBeNull().And.BeEmpty();
     }
 
     [Fact]

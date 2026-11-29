@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace OhMySteam.Core.Store;
@@ -27,6 +28,10 @@ public sealed class StoreEntry
     /// <summary>Lowercase hex SHA-256 of the theme's <c>theme.css</c>, checked after download.</summary>
     [JsonPropertyName("sha256")]
     public string Sha256 { get; init; } = string.Empty;
+
+    /// <summary>The theme's kind tags (see <see cref="Theming.ThemeTags"/>); empty in older indexes.</summary>
+    [JsonPropertyName("tags")]
+    public IReadOnlyList<string> Tags { get; init; } = [];
 
     [JsonPropertyName("previewUrl")]
     public string? Preview { get; init; }

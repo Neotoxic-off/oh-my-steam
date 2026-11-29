@@ -3,5 +3,6 @@
     "name":  "Dracula",
     "id":  "dracula",
     "description":  "Dark slate with a vivid purple accent.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

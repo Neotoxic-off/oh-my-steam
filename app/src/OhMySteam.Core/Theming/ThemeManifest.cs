@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace OhMySteam.Core.Theming;
 
 /// <summary>A theme's <c>theme.json</c>: identity and display metadata, validated at the trust boundary.</summary>
-public sealed partial record ThemeManifest(string Id, string Name, string Version, string Author, string? Description)
+public sealed partial record ThemeManifest(
+    string Id, string Name, string Version, string Author, string? Description, IReadOnlyList<string> Tags)
 {
     /// <summary>Theme ids are lowercase, used as folder names and in the settings channel.</summary>
     [GeneratedRegex(@"^[a-z0-9-]{1,64}\z")]
@@ -58,13 +60,19 @@ public sealed partial record ThemeManifest(string Id, string Name, string Versio
             problems.Add("author is required.");
         }
 
+        IReadOnlyList<string> tags = document.Tags ?? [];
+        if (!tags.All(ThemeTags.Known.Contains) || tags.Distinct(StringComparer.Ordinal).Count() != tags.Count)
+        {
+            problems.Add($"tags must be distinct values among: {string.Join(", ", ThemeTags.Known)}.");
+        }
+
         if (problems.Count > 0)
         {
             errors = problems;
             return false;
         }
 
-        manifest = new ThemeManifest(id, document.Name!, document.Version!, document.Author!, document.Description);
+        manifest = new ThemeManifest(id, document.Name!, document.Version!, document.Author!, document.Description, tags);
         errors = [];
         return true;
     }

@@ -3,5 +3,6 @@
     "name":  "Solarized Light",
     "id":  "solarized-light",
     "description":  "Bright, high-readability light theme for daytime use.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

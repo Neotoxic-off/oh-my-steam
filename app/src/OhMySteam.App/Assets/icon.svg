@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- oh-my-steam app icon: a hand-drawn piston badge in blueprint style.
+       Paths with class="detail" (grid, construction and dimension lines, corner marks) are dropped
+       for the 16-32 px renders, where strokes get thicker. -->
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1550b8" />
+      <stop offset="1" stop-color="#0d3b8c" />
+    </linearGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#bfe4ff" stroke-width="1" stroke-opacity=".16" />
+    </pattern>
+    <clipPath id="tile"><rect x="8" y="8" width="240" height="240" rx="52" /></clipPath>
+  </defs>
+  <style>
+    .ink { fill: none; stroke: #ffffff; stroke-linecap: round; stroke-linejoin: round; }
+    .cyan { fill: none; stroke: #9fe3ff; stroke-linecap: round; }
+    .small .detail { display: none; }
+    .small .badge { stroke-width: 18; }
+    .small .pivot { stroke-width: 15; }
+    .small .rod { stroke-width: 26; }
+    .small .dot { display: none; }
+  </style>
+
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#paper)" />
+  <g clip-path="url(#tile)" class="detail">
+    <rect x="8" y="8" width="240" height="240" fill="url(#grid)" />
+    <!-- construction: centre lines through both pivots -->
+    <path class="cyan" stroke-width="1.5" stroke-dasharray="10 5 2 5" d="M24 128H232M128 24V232M164 30V146M60 182H200" />
+  </g>
+
+  <!-- the badge -->
+  <circle class="ink badge" cx="128" cy="128" r="92" stroke-width="12" />
+
+  <!-- piston: large pivot ring upper right, small pivot ring lower left, joined by the rod -->
+  <path class="ink rod" stroke-width="20" d="M86 170L150 104" />
+  <circle cx="164" cy="90" r="34" fill="#1550b8" />
+  <circle class="ink pivot" cx="164" cy="90" r="30" stroke-width="12" />
+  <circle class="dot" cx="164" cy="90" r="11" fill="#9fe3ff" />
+  <circle cx="82" cy="174" r="22" fill="#0f43a0" />
+  <circle class="ink pivot" cx="82" cy="174" r="19" stroke-width="10" />
+
+  <g class="detail" clip-path="url(#tile)">
+    <!-- dimension line: radius of the large pivot -->
+    <path class="cyan" stroke-width="2" d="M164 90L196 58M190 58H214" />
+    <path d="M196 58l-9 2 7 7z" fill="#9fe3ff" />
+    <text x="200" y="53" fill="#9fe3ff" font-family="Consolas, monospace" font-size="13">R30</text>
+    <!-- dimension line: badge diameter along the bottom -->
+    <path class="cyan" stroke-width="2" d="M36 240H220M36 234V246M220 234V246" />
+    <!-- corner marks -->
+    <path class="cyan" stroke-width="3" d="M30 58V30H58M198 30H226V58M226 198V226H198M58 226H30V198" />
+  </g>
+</svg>

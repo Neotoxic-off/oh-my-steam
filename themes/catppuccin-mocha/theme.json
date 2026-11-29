@@ -3,5 +3,6 @@
     "name":  "Catppuccin Mocha",
     "id":  "catppuccin-mocha",
     "description":  "Warm pastel dark theme with a mauve accent.",
-    "version":  "0.1.0"
+    "version":  "0.1.0",
+    "tags": ["classic"]
 }

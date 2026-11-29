@@ -1,19 +1,18 @@
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
-using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.UI;
+using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 using OhMySteam.App.ViewModels;
@@ -21,6 +20,8 @@ using OhMySteam.Core.Install;
 using OhMySteam.Core.Store;
 using OhMySteam.Core.Theming;
 using OhMySteam.Windows;
+using Windows.Foundation;
+using Windows.Graphics;
 
 namespace OhMySteam.App;
 
@@ -31,10 +32,17 @@ public sealed partial class MainWindow : Window
     private const string PreviewUrl = "https://" + PreviewHost + "/preview.html";
     private const string SigningKeyResource = "OhMySteam.App.signing-key.pub";
 
-    /// <summary>Card colours for a theme whose swatches are missing, in <see cref="ThemePalette.ExtractSwatches"/> order.</summary>
-    private static readonly string[] FallbackSwatches = ["#202124", "#2b2d31", "#1a1b1e", "#5b6cff", "#f2f3f5"];
 
-    private static readonly Vector3 CardLift = new(0, -4, 0);
+    // Thumbnail stand-ins for colours a theme does not set (also used in MainWindow.xaml).
+    private const string NeutralAccent = "#5b6cff";
+    private const string NeutralView = "#1a1b1e";
+
+    /// <summary>The window's size in view pixels, as in the design mockup.</summary>
+    private static readonly (int Width, int Height) DesignSize = (1280, 800);
+
+    /// <summary>The restart waits up to 60 checks of 0.5 s (30 s) for Steam to exit.</summary>
+    private static readonly TimeSpan SteamExitPoll = TimeSpan.FromMilliseconds(500);
+    private const int SteamExitPolls = 60;
 
     private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(30);
 
@@ -49,13 +57,22 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        AppWindow.SetIcon(AppFile(Path.Combine("Assets", "app.ico")));
         WindowsFileSystem fileSystem = new WindowsFileSystem();
-        SteamInstaller installer = new SteamInstaller(fileSystem, new RegistrySteamLocator());
-        ViewModel = new MainViewModel(installer, AppFile("version.dll"), Elevation.IsElevated());
+        RegistrySteamLocator locator = new RegistrySteamLocator();
+        WindowsSteamProcess steam = new WindowsSteamProcess();
+        ViewModel = new MainViewModel(new SteamInstaller(fileSystem, locator), steam, AppFile("version.dll"), Elevation.IsElevated());
 
         ThemeActivator activator = new ThemeActivator(fileSystem, ActiveDirectory(), LoadRuntime());
-        Gallery = new ThemeGalleryViewModel(new ThemeCatalogClient(Http, StoreKey), activator);
+        SteamRestarter restarter = new SteamRestarter(steam, locator, SteamExitPoll, SteamExitPolls);
+        Gallery = new ThemeGalleryViewModel(new ThemeCatalogClient(Http, StoreKey), activator, restarter);
         Gallery.PropertyChanged += OnGalleryPropertyChanged;
+
+        Root.Loaded += OnRootLoaded;
+        HeaderActions.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
+        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
+        Activated += OnActivated;
 
         Preview.Loaded += OnPreviewLoaded;
         Gallery.LoadCommand.Execute(null);
@@ -65,7 +82,7 @@ public sealed partial class MainWindow : Window
 
     public ThemeGalleryViewModel Gallery { get; }
 
-    /// <summary>Brush for a <c>#rrggbb</c> swatch (the only form <see cref="ThemePalette.ExtractSwatches"/> returns).</summary>
+    /// <summary>Brush for a <c>#rrggbb</c> colour (the only form <see cref="ThemePalette.ExtractSwatches"/> returns).</summary>
     public static SolidColorBrush SwatchBrush(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);
@@ -75,22 +92,42 @@ public sealed partial class MainWindow : Window
         return new SolidColorBrush(ColorHelper.FromArgb(255, red, green, blue));
     }
 
-    /// <summary>Swatch <paramref name="index"/> of a theme, or a neutral stand-in when the theme does not set it.</summary>
-    public static SolidColorBrush SwatchAt(IReadOnlyList<ThemeSwatch> swatches, int index)
+    /// <summary>A theme's colour for one role, or <paramref name="fallback"/> when the theme does not set it.</summary>
+    public static SolidColorBrush SwatchOr(string? hex, string fallback) => SwatchBrush(hex ?? fallback);
+
+    /// <summary>The thumbnail's hero art: the theme's accent fading into its content surface.</summary>
+    public static LinearGradientBrush HeroBrush(ThemeSwatches swatches)
     {
         ArgumentNullException.ThrowIfNull(swatches);
-        return SwatchBrush(index < swatches.Count ? swatches[index].Hex : FallbackSwatches[index]);
-    }
-
-    /// <summary>A card's mood: the theme's sidebar and window surfaces fading into its accent.</summary>
-    public static LinearGradientBrush CardBackground(IReadOnlyList<ThemeSwatch> swatches)
-    {
         LinearGradientBrush brush = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
-        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 1).Color, Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 0).Color, Offset = 0.55 });
-        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 3).Color, Offset = 1.15 });
+        brush.GradientStops.Add(new GradientStop { Color = SwatchOr(swatches.Accent, NeutralAccent).Color, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = SwatchOr(swatches.View, NeutralView).Color, Offset = 1 });
         return brush;
     }
+
+    public static SolidColorBrush CardBorder(bool isSelected) =>
+        (SolidColorBrush)Application.Current.Resources[isSelected ? "ShellAccentBrush" : "ShellStrokeBrush"];
+
+    public static SolidColorBrush PillBackground(HookHealth health) => SwatchBrush(health switch
+    {
+        HookHealth.Good => "#14261c",
+        HookHealth.Warning => "#2b2410",
+        _ => "#2d1416",
+    });
+
+    public static SolidColorBrush PillForeground(HookHealth health) => SwatchBrush(health switch
+    {
+        HookHealth.Good => "#9fe0b5",
+        HookHealth.Warning => "#f5d38a",
+        _ => "#f4a6a6",
+    });
+
+    public static SolidColorBrush PillDot(HookHealth health) => SwatchBrush(health switch
+    {
+        HookHealth.Good => "#4ade80",
+        HookHealth.Warning => "#f59e0b",
+        _ => "#ef4444",
+    });
 
     public static Visibility VisibleIfText(string? text) =>
         string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
@@ -119,21 +156,50 @@ public sealed partial class MainWindow : Window
         return key;
     }
 
-    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        Gallery.SelectedTheme = ThemeList.SelectedItem as ThemeCardViewModel;
-
-    private async void OnCardPointerEntered(object sender, PointerRoutedEventArgs e)
+    /// <summary>Opens at the design size, scaled to the monitor's DPI (AppWindow sizes are physical pixels).</summary>
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
     {
-        FrameworkElement card = (FrameworkElement)sender;
-        card.Translation = CardLift;
-        await ShowPreviewAsync(card.DataContext as ThemeCardViewModel);
+        double scale = Root.XamlRoot.RasterizationScale;
+        AppWindow.Resize(new SizeInt32((int)(DesignSize.Width * scale), (int)(DesignSize.Height * scale)));
+        AppTitleBar.Padding = new Thickness(16, 0, AppWindow.TitleBar.RightInset / scale, 0);
     }
 
-    private async void OnCardPointerExited(object sender, PointerRoutedEventArgs e)
+    /// <summary>The header is the drag region; its action buttons must stay clickable.</summary>
+    private void UpdateTitleBarPassthrough()
     {
-        ((UIElement)sender).Translation = Vector3.Zero;
-        await ShowPreviewAsync(Gallery.SelectedTheme);
+        if (HeaderActions.XamlRoot is not XamlRoot root)
+        {
+            return;
+        }
+
+        double scale = root.RasterizationScale;
+        Rect bounds = HeaderActions.TransformToVisual(null).TransformBounds(
+            new Rect(0, 0, HeaderActions.ActualWidth, HeaderActions.ActualHeight));
+        RectInt32 actions = new RectInt32(
+            (int)(bounds.X * scale), (int)(bounds.Y * scale), (int)(bounds.Width * scale), (int)(bounds.Height * scale));
+        InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(NonClientRegionKind.Passthrough, [actions]);
     }
+
+    /// <summary>Steam may have started or stopped while the window was in the background.</summary>
+    private void OnActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState != WindowActivationState.Deactivated)
+        {
+            ViewModel.RefreshCommand.Execute(null);
+        }
+    }
+
+    // Filtering empties the list for a moment; keep the selected theme rather than clearing it.
+    private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeList.SelectedItem is ThemeCardViewModel card)
+        {
+            Gallery.SelectedTheme = card;
+        }
+    }
+
+    private async void OnPreviewViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) =>
+        await ShowPreviewViewAsync();
 
     private async void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -181,7 +247,15 @@ public sealed partial class MainWindow : Window
 
     private async void OnPreviewNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
-        _previewReady = args.IsSuccess;
+        // Only the preview page itself may load (see NavigationStarting); a failed or cancelled
+        // navigation, e.g. a file dropped on the view, leaves the loaded page in place.
+        if (!args.IsSuccess)
+        {
+            return;
+        }
+
+        _previewReady = true;
+        await ShowPreviewViewAsync();
         await ShowPreviewAsync(Gallery.SelectedTheme);
     }
 
@@ -195,9 +269,14 @@ public sealed partial class MainWindow : Window
         }
 
         string css = theme?.OverlayCss ?? string.Empty;
+        await RunPreviewScriptAsync($"window.omsSetTheme({JsonSerializer.Serialize(css)});");
+    }
+
+    private async Task RunPreviewScriptAsync(string script)
+    {
         try
         {
-            await Preview.CoreWebView2.ExecuteScriptAsync($"window.omsSetTheme({JsonSerializer.Serialize(css)});");
+            await Preview.CoreWebView2.ExecuteScriptAsync(script);
         }
         catch (COMException exception)
         {
@@ -207,6 +286,17 @@ public sealed partial class MainWindow : Window
         {
             ShowPreviewError(exception);
         }
+    }
+
+    /// <summary>Switches the mock to the page picked under the preview; the tag is one of our own constants.</summary>
+    private async Task ShowPreviewViewAsync()
+    {
+        if (!_previewReady || PreviewViews.SelectedItem is not { Tag: string view })
+        {
+            return;
+        }
+
+        await RunPreviewScriptAsync($"window.omsSetView({JsonSerializer.Serialize(view)});");
     }
 
     private void ShowPreviewError(Exception exception) =>

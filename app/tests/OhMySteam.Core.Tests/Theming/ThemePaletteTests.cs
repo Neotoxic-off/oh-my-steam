@@ -38,7 +38,7 @@ public sealed class ThemePaletteTests
     }
 
     [Fact]
-    public void ExtractSwatches_ReturnsSurfaceColoursInDisplayOrder()
+    public void ExtractSwatches_ReturnsEachSurfaceColourInItsRole()
     {
         const string Css = """
             :root{color-scheme:dark !important}
@@ -52,13 +52,21 @@ public sealed class ThemePaletteTests
             }
             """;
 
-        ThemePalette.ExtractSwatches(Css).Should().Equal("#2e3440", "#3b4252", "#88c0d0", "#eceff4");
+        ThemePalette.ExtractSwatches(Css).Should().Be(new ThemeSwatches("#2e3440", null, "#3b4252", "#88c0d0", "#eceff4"));
     }
 
     [Fact]
     public void ExtractSwatches_IgnoresEightDigitHex()
     {
-        ThemePalette.ExtractSwatches(":root { --adw-window-bg: #11223344; }").Should().BeEmpty();
+        ThemePalette.ExtractSwatches(":root { --adw-window-bg: #11223344; }").Should().Be(ThemeSwatches.None);
+    }
+
+    [Fact]
+    public void ExtractSwatches_WithoutAccent_KeepsAccentSlotEmptyAndOthersInPlace()
+    {
+        const string Css = ":root { --adw-window-bg: #0b0b0b; --adw-sidebar-bg: #141414; --adw-view-bg: #101010; --adw-window-fg: #ffffff; }";
+
+        ThemePalette.ExtractSwatches(Css).Should().Be(new ThemeSwatches("#0b0b0b", "#141414", "#101010", null, "#ffffff"));
     }
 
     [Theory]

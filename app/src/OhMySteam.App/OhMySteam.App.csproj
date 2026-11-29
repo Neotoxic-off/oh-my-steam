@@ -8,6 +8,7 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -34,5 +35,7 @@
     <Content Include="..\..\..\themes\_base.css" Link="Assets\_base.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\themes\_layout.css" Link="Assets\_layout.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\preview.html" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Taskbar and title bar icon, set at runtime through AppWindow.SetIcon. -->
+    <Content Include="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

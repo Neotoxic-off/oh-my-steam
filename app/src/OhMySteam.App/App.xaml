@@ -8,6 +8,20 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- The app's own accent (soft periwinkle), whatever the Windows accent colour is -->
+            <Color x:Key="SystemAccentColor">#5f84e8</Color>
+            <Color x:Key="SystemAccentColorLight1">#7a9cf0</Color>
+            <Color x:Key="SystemAccentColorLight2">#8fb0ff</Color>
+            <Color x:Key="SystemAccentColorLight3">#b8ccff</Color>
+            <!-- Surfaces of the dark shell -->
+            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#0f1013" />
+            <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#17191e" />
+            <SolidColorBrush x:Key="ShellRaisedBrush" Color="#1a1d23" />
+            <SolidColorBrush x:Key="ShellStrokeBrush" Color="#2a2e36" />
+            <SolidColorBrush x:Key="ShellDividerBrush" Color="#22252c" />
+            <SolidColorBrush x:Key="ShellMutedBrush" Color="#9aa1ad" />
+            <SolidColorBrush x:Key="ShellTextBrush" Color="#eceef2" />
+            <SolidColorBrush x:Key="ShellAccentBrush" Color="#8fb0ff" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

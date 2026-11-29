@@ -287,14 +287,58 @@
     .m-tab.m-active { background: color-mix(in srgb, currentColor 20%, transparent); }
     .m-subtabs { display: inline-flex; }
   }
+
+  /* ==== Views: the app's Library / Game page / Store switch sets body[data-view] ==== */
+  .m-libhome, .m-store { display: none; }
+  body[data-view="library"] .m-main > :not(.m-libhome) { display: none; }
+  body[data-view="library"] .m-libhome { display: block; }
+  body[data-view="store"] .m-body { grid-template: "store" 1fr / 1fr; }
+  body[data-view="store"] .m-body > :not(.m-store) { display: none; }
+  body[data-view="store"] .m-store { display: block; }
+
+  .m-libhome { padding: 18px 24px; }
+  .m-libhome h4, .m-store h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+  .m-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .m-capsule { border-radius: var(--adw-card-radius); overflow: hidden; background: var(--adw-card-bg); color: var(--adw-card-fg); font-size: 13px; }
+  .m-capsule .m-art { display: block; height: 96px; }
+  .m-capsule.m-tall .m-art { height: 150px; }
+  .m-capsule span { display: block; padding: 8px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .m-store { grid-area: store; overflow: hidden; padding: 18px 28px; background: var(--adw-view-bg); color: var(--adw-view-fg); }
+  .m-storebar { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+  .m-storebar .m-search { margin: 0 0 0 auto; width: 220px; }
+  .m-feature { display: grid; grid-template-columns: 2fr 1fr; gap: 0; border-radius: var(--adw-card-radius); overflow: hidden; margin-bottom: 18px; background: var(--adw-card-bg); color: var(--adw-card-fg); }
+  .m-feature .m-art { height: 210px; }
+  .m-feature div { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .m-feature b { font-size: 20px; }
+  .m-price { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; }
+  .m-discount { padding: 2px 8px; border-radius: var(--adw-button-radius); background: var(--adw-success-bg, var(--adw-accent-bg)); color: var(--adw-success-fg, var(--adw-accent-fg)); font-weight: 700; }
+  .m-price s { opacity: .55; font-size: 12px; }
+  .m-buy { align-self: flex-start; padding: 7px 18px; border-radius: var(--adw-button-radius); background: var(--adw-accent-bg); color: var(--adw-accent-fg); font-weight: 600; }
 </style>
 <style id="oms-theme"></style>
 <script>
   // Called by the app with the theme overlay CSS as a JSON string literal; never parsed as HTML.
   window.omsSetTheme = (css) => { document.getElementById('oms-theme').textContent = css; };
+  // Called by the app's view switch with "library", "game" or "store".
+  window.omsSetView = (view) => {
+    document.body.dataset.view = view;
+    document.querySelectorAll('.m-navtabs .m-tab').forEach((tab, i) => tab.classList.toggle('m-active', i === (view === 'store' ? 0 : 1)));
+  };
+  // The mock is laid out for a full-size Steam window; scale it down to fit the app's preview pane.
+  const designWidth = 1200;
+  const fit = () => {
+    const app = document.querySelector('.m-app');
+    const scale = Math.min(1, innerWidth / designWidth);
+    app.style.zoom = scale;
+    app.style.width = (innerWidth / scale) + 'px';
+    app.style.height = (innerHeight / scale) + 'px';
+  };
+  addEventListener('resize', fit);
+  addEventListener('DOMContentLoaded', fit);
 </script>
 </head>
-<body>
+<body data-view="library">
 <div class="m-app">
   <div class="m-titlebar">
     <span class="m-logo" title="Steam menu">&#9673;</span>
@@ -334,6 +378,22 @@
     </aside>
 
     <main class="m-main">
+      <div class="m-libhome">
+        <h4>Recent games</h4>
+        <div class="m-shelf">
+          <div class="m-capsule m-tall"><i class="m-art m-g1"></i><span>Hollow Reach</span></div>
+          <div class="m-capsule m-tall"><i class="m-art m-g2"></i><span>Ember Rally</span></div>
+          <div class="m-capsule m-tall"><i class="m-art m-g4"></i><span>Night Courier</span></div>
+          <div class="m-capsule m-tall"><i class="m-art m-g3"></i><span>Moss &amp; Iron</span></div>
+        </div>
+        <h4>All games (5)</h4>
+        <div class="m-shelf">
+          <div class="m-capsule"><i class="m-art m-g5"></i><span>Starfall Tactics</span></div>
+          <div class="m-capsule"><i class="m-art m-g6"></i><span>Tidebound</span></div>
+          <div class="m-capsule"><i class="m-art m-g7"></i><span>Pixel Orchard</span></div>
+          <div class="m-capsule"><i class="m-art m-g1"></i><span>Hollow Reach</span></div>
+        </div>
+      </div>
       <div class="m-hero"><span class="m-hero-title">Hollow Reach</span></div>
       <div class="m-playbar">
         <span class="m-playbar-title">Hollow Reach</span>
@@ -369,6 +429,26 @@
       </div>
     </main>
 
+
+    <main class="m-store">
+      <div class="m-storebar"><b>Featured</b><span>Discover</span><span>Categories</span><span>Points shop</span><span class="m-search">Search the store</span></div>
+      <div class="m-feature">
+        <i class="m-art m-g6"></i>
+        <div>
+          <b>Tidebound</b>
+          <span>Sail a drowned archipelago and rebuild its lighthouses.</span>
+          <span class="m-price"><span class="m-discount">-40%</span><s>$24.99</s>$14.99</span>
+          <span class="m-buy">Add to cart</span>
+        </div>
+      </div>
+      <h4>Special offers</h4>
+      <div class="m-shelf">
+        <div class="m-capsule"><i class="m-art m-g5"></i><span>Starfall Tactics &middot; $9.99</span></div>
+        <div class="m-capsule"><i class="m-art m-g7"></i><span>Pixel Orchard &middot; $4.99</span></div>
+        <div class="m-capsule"><i class="m-art m-g3"></i><span>Moss &amp; Iron &middot; $19.99</span></div>
+        <div class="m-capsule"><i class="m-art m-g2"></i><span>Ember Rally &middot; $12.49</span></div>
+      </div>
+    </main>
     <aside class="m-friends">
       <h3>Friends</h3>
       <div class="m-friend m-ingame"><span class="m-avatar"><span class="m-icon m-g2"></span><span class="m-dot m-ingame"></span></span><span>Kestrel<small>Ember Rally</small></span></div>
