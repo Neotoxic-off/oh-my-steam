@@ -79,12 +79,11 @@
   };
 
   let applied = 0;
-  const names = [];
-  for (const popup of g_PopupManager.GetPopups()) { themePopup(popup); names.push(popup.m_strName || '?'); applied++; }
+  for (const popup of g_PopupManager.GetPopups()) { themePopup(popup); applied++; }
   if (!state.hooked) {
     g_PopupManager.AddPopupCreatedCallback(themePopup);
     state.hooked = true;
   }
   const leftover = resolvedCss.match(/\{\{[^}]*\}\}/g) || [];
-  return JSON.stringify({ applied, names, problems: problems.concat(leftover.map((token) => token + ' invalid token')) });
+  return JSON.stringify({ applied, problems: problems.concat(leftover.map((token) => token + ' invalid token')) });
 }

@@ -125,7 +125,7 @@ console.log('loader.js');
   check('resolved selector replaces the token', styleOf(popups[0]).textContent.includes('.SectionHeader_2f8aa9bc44d0e1f2aa'));
   check('no raw {{token}} left in output', !styleOf(popups[0]).textContent.includes('{{'));
   check('unresolved token is reported as a problem', out.problems.some((p) => p.includes('Missing')));
-  check('reports the popups it themed', out.names.includes('SP Desktop_uid0') && out.applied === 3);
+  check('reports how many popups it themed', out.applied === 3);
 
   // A window reloads its document: the load handler must re-apply.
   const main = popups[0];
@@ -187,6 +187,26 @@ console.log('panel.js nav tab');
   strip.children = strip.children.filter((c) => c !== mine);
   doc.observers.forEach((o) => o.cb());
   check('re-adds the tab when the nav rebuilds', !!doc.getElementById('oms-gear'));
+}
+
+// ---- DLL bootstrapper: same wrapper the injector builds and re-runs on refresh ----
+console.log('loader_boot wrapper');
+{
+  // Mirror native loader_boot: wait for webpack + g_PopupManager, then load(css) and run panel().
+  const css = 'body{background:red}';
+  const loaderText = readFileSync(join(AGENT, 'loader.js'), 'utf8');
+  const panelText = readFileSync(join(AGENT, 'panel.js'), 'utf8');
+  const boot = `(()=>{const css=${JSON.stringify(css)};const load=${loaderText};const panel=()=>{${panelText}};`
+    + `const ready=()=>Object.keys(window).some(k=>k.startsWith('webpackChunk'))&&window.g_PopupManager;`
+    + `const run=()=>{try{if(!ready())return setTimeout(run,200);load(css);panel();}catch(e){setTimeout(run,300);}};run();})()`;
+
+  const popups = [popup('SP Desktop_uid0')];
+  installGlobals(popups);
+  let valid = true;
+  try { (0, eval)(boot); } catch (e) { valid = false; console.log('  boot threw: ' + e.message); }
+  check('boot wrapper is valid JS and runs', valid);
+  check('boot applies the theme once ready', !!styleOf(popups[0]));
+  check('boot mounts the panel pill/tab once ready', !!popups[0]._doc.getElementById('oms-gear'));
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILED`);

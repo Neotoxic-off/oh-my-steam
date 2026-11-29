@@ -107,127 +107,56 @@ fn apply(client: &Arc<CdpClient>, theme: &Theme, role: Role, session: &str) {
 
     match role {
         Role::Shared => {
-            let call = format!("({})({})", theme.loader, json_string(&theme.css));
-            run_loader(client, &call, session);
-            // Re-apply on every navigation/reload of this target.
+            let boot = loader_boot(theme);
+            evaluate(client, &boot, session);
+            // Re-run on every document load (navigation/refresh). The boot waits for Steam's
+            // webpack and g_PopupManager before applying, so a mid-load document still gets themed.
             client.send(
                 "Page.addScriptToEvaluateOnNewDocument",
-                json!({ "source": call }),
+                json!({ "source": boot }),
                 Some(session),
             );
-            if let Some(panel) = &theme.panel {
-                // panel.js is a self-invoking expression; evaluate it as-is.
-                evaluate(client, panel, session);
-            }
-            probe_nav(client, session);
-            probe_tokens(client, session);
         }
         Role::Web => {
             let web_css = format!("{}\n{}", theme.root, theme.web);
             let style = web_style(&web_css);
             evaluate(client, &style, session);
-            // Persist across navigation inside the web target.
             client.send(
                 "Page.addScriptToEvaluateOnNewDocument",
                 json!({ "source": style }),
                 Some(session),
             );
-            probe_web(client, session);
         }
         Role::Login => {
             let login_css = format!("{} html,body{{background:var(--oms-bg) !important}}", theme.root);
-            evaluate(client, &web_style(&login_css), session);
+            let style = web_style(&login_css);
+            evaluate(client, &style, session);
+            client.send(
+                "Page.addScriptToEvaluateOnNewDocument",
+                json!({ "source": style }),
+                Some(session),
+            );
         }
         Role::Ignore => {}
     }
 }
 
-/// Steam builds its webpack registry and `g_PopupManager` after the page target appears, so the
-/// loader can throw if run too early. Retry it for up to ~15s until it returns its result JSON.
-fn run_loader(client: &Arc<CdpClient>, call: &str, session: &str) {
-    for _ in 0..30 {
-        let value = evaluate(client, call, session).and_then(|response| {
-            if response["result"].get("exceptionDetails").is_some() {
-                return None;
-            }
-            response["result"]["result"]
-                .get("value")
-                .and_then(Value::as_str)
-                .map(ToOwned::to_owned)
-        });
-        if let Some(value) = value {
-            log::line(&format!("loader: {value}"));
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(500));
-    }
-    log::line("loader did not become ready");
-}
-
-/// Dev probe: log each token's distinct-class count (count 1 = uniquely resolvable, safe to use as
-/// `{{Name}}`) and any CSS custom properties Steam defines on the root, so the theme can both target
-/// unique tokens and override Steam's own design variables.
-fn probe_tokens(client: &Arc<CdpClient>, session: &str) {
-    let counts = "(()=>{const s=window.__ohMySteam;if(!s||!s.index)return'';const o={};\
-        for(const[k,mods]of s.index){o[k]=new Set(mods.map(m=>m[k])).size;}return JSON.stringify(o);})()";
-    if let Some(value) = probe_value(client, counts, session) {
-        log::line(&format!("tokencounts: {value}"));
-    }
-
-    let vars = "(()=>{const m=g_PopupManager.GetExistingPopup('SP Desktop_uid0');\
-        if(!m||!m.m_popup)return'';const cs=getComputedStyle(m.m_popup.document.documentElement);\
-        const out=[];for(let i=0;i<cs.length;i++){const p=cs[i];\
-        if(p.startsWith('--'))out.push(p+': '+cs.getPropertyValue(p).trim());}return JSON.stringify(out);})()";
-    if let Some(value) = probe_value(client, vars, session) {
-        log::line(&format!("cssvars: {value}"));
-    }
-}
-
-fn probe_value(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<String> {
-    evaluate(client, expression, session)
-        .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
-        .filter(|value| !value.is_empty())
-}
-
-/// Dev probe: log the DOM structure around the top nav tabs so the panel can inject a real tab
-/// (matching Steam's markup) rather than a floating pill.
-fn probe_nav(client: &Arc<CdpClient>, session: &str) {
-    let probe = "(()=>{const m=g_PopupManager.GetExistingPopup('SP Desktop_uid0');\
-        if(!m||!m.m_popup)return'';const d=m.m_popup.document;\
-        const t=[...d.querySelectorAll('*')].find(e=>['Store','Library','Community'].includes((e.textContent||'').trim())&&e.children.length===0);\
-        if(!t)return'';const chain=[];let n=t;for(let i=0;i<6&&n;i++){chain.push((n.tagName||'')+'.'+(n.className||''));n=n.parentElement;}\
-        const strip=t.parentElement&&t.parentElement.parentElement;\
-        return JSON.stringify({chain,strip:strip?strip.outerHTML.slice(0,500):''});})()";
-    for _ in 0..20 {
-        let value = evaluate(client, probe, session)
-            .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
-            .filter(|value| !value.is_empty());
-        if let Some(value) = value {
-            log::line(&format!("nav: {value}"));
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(500));
-    }
-}
-
-/// Dev probe: once the web page has a body, log the big containers and their background colour, so
-/// the web stylesheet can target the elements that actually paint the page.
-fn probe_web(client: &Arc<CdpClient>, session: &str) {
-    let probe = "(()=>{if(!document.body)return'';const out=[];\
-        for(const e of document.querySelectorAll('body *')){const s=getComputedStyle(e);\
-        if(e.offsetHeight>400&&s.backgroundColor!=='rgba(0, 0, 0, 0)')\
-        out.push((e.className||e.tagName)+' | '+s.backgroundColor);}\
-        return JSON.stringify([...new Set(out)].slice(0,8));})()";
-    for _ in 0..20 {
-        let value = evaluate(client, probe, session)
-            .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
-            .filter(|value| !value.is_empty());
-        if let Some(value) = value {
-            log::line(&format!("web containers: {value}"));
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(500));
-    }
+/// Builds the client bootstrapper. Steam creates its webpack registry and `g_PopupManager` after
+/// the page target appears, so running the loader too early throws. This waits until both exist,
+/// then applies the theme (loader) and the settings panel, retrying on error. It is used for the
+/// first injection and, via `addScriptToEvaluateOnNewDocument`, re-run on every document load, so a
+/// page refresh re-themes instead of losing the theme.
+fn loader_boot(theme: &Theme) -> String {
+    let panel = theme.panel.as_deref().unwrap_or("");
+    format!(
+        "(()=>{{const css={css};const load={loader};const panel=()=>{{{panel}}};\
+         const ready=()=>Object.keys(window).some(k=>k.startsWith('webpackChunk'))&&window.g_PopupManager;\
+         const run=()=>{{try{{if(!ready())return setTimeout(run,200);load(css);panel();}}\
+         catch(e){{setTimeout(run,300);}}}};run();}})()",
+        css = json_string(&theme.css),
+        loader = theme.loader,
+        panel = panel,
+    )
 }
 
 fn evaluate(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<Value> {
