@@ -1,43 +1,150 @@
 /*
- * Base web theme for Steam's Store and Community pages. These are ordinary web pages with stable
- * class names, so unlike the client theme they need no class tokens. The agent prepends the active
- * theme's :root palette, then this file recolours the page from the --oms-* variables.
+ * Base web theme for Steam's Store and Community pages. These are ordinary web pages with stable,
+ * human-readable class names (the legacy jQuery pages), so unlike the client theme they need no
+ * class tokens. The agent prepends the active theme's :root palette, then this file recolours the
+ * pages from the --oms-* variables. Selectors are anchored on page-root ids/classes
+ * (.maincontent, .search_page, .home_page_body_ctn, .market_*, .game_bg) so they stay scoped.
  */
 
+/* ---- Page background ----------------------------------------------------- */
 html,
 body.v6,
 body {
   background: var(--oms-bg) !important;
 }
 
-.responsive_page_content_overlay {
+.responsive_page_content_overlay,
+.responsive_page_frame,
+.responsive_page_content {
   background: var(--oms-bg) !important;
 }
 
+/* ---- Headers / nav bars -------------------------------------------------- */
 #global_header .content,
 .responsive_header,
 .responsive_page_menu_ctn,
 .supernav_container,
 .pageheader,
-.home_page_gutter {
+.page_header_ctn,
+.home_page_gutter,
+.market_header_bg {
   background: var(--oms-surface) !important;
+  border-color: var(--oms-border) !important;
 }
 
+.market_title_text,
+.pageheader,
+.page_header_ctn .breadcrumbs,
+.breadcrumbs {
+  color: var(--oms-text) !important;
+}
+
+/* Let big layout wrappers show the page background through. */
 .home_tabs_row,
 .tab_content,
 .carousel_container,
 .store_nav_bg,
 .home_section_content,
 .page_content,
-.pagecontent {
+.pagecontent,
+.maincontent {
   background: transparent !important;
 }
 
+/* ---- Cards / rows / surfaces --------------------------------------------- */
+.home_page_body_ctn .home_tab_bg_ctn,
+.home_gift_card_link,
+.search_page #search_result_container .search_result_row,
+#myListings .my_listing_section .market_listing_row,
+.profile_xp_block,
+.profile_award,
+.profile_awards_section,
+.badges_sheet .badge_row,
+#game_highlights .highlight_ctn {
+  background: var(--oms-surface) !important;
+  border: 1px solid var(--oms-border) !important;
+  border-radius: var(--oms-radius, 10px) !important;
+}
+
+.search_result_row:hover,
+#myListings .market_listing_row:hover,
+.badges_sheet .badge_row:hover {
+  background: var(--oms-surface-raised, #252525) !important;
+}
+
+/* ---- Text ---------------------------------------------------------------- */
+.maincontent,
+.profile_xp_block_level,
+.friendPlayerLevel,
+.badges_sheet .badge_row .badge_content .badge_current,
+.badge_title_row .badge_title,
+.search_result_row .title,
+.game_area_purchase_game h1,
+#game_highlights .game_name {
+  color: var(--oms-text) !important;
+}
+
+.search_result_row .search_released,
+.search_result_row .search_reviewscore,
+.profile_xp_block_remaining {
+  color: var(--oms-text-muted, #b3b3b3) !important;
+}
+
+/* ---- Links --------------------------------------------------------------- */
 a,
 a:visited {
   color: var(--oms-accent);
 }
 
+a:hover {
+  color: var(--oms-accent-hover, var(--oms-accent));
+}
+
+/* ---- Tabs ---------------------------------------------------------------- */
+.tabs_menu_ctn .home_tab_button.active,
+#myMarketTabs .market_tab_well_tab.market_tab_well_tab_active,
+#additional_search_options .tab_filter_control_row.checked {
+  background: var(--oms-surface-active, #333) !important;
+  color: var(--oms-text) !important;
+  border-radius: var(--oms-radius-small, 8px) !important;
+}
+
+/* ---- Buttons ------------------------------------------------------------- */
+.pick_and_sell_button .btn_green_white_innerfade,
+.profile_paging .pagebtn,
+.btnv6_blue_hoverfade,
+.btn_green_steamui,
+.home_gift_card_link {
+  background: var(--oms-accent) !important;
+  color: var(--oms-on-accent, #001018) !important;
+  border: none !important;
+  border-radius: var(--oms-radius-small, 8px) !important;
+}
+
+.profile_paging .pagebtn.disabled {
+  background: var(--oms-surface) !important;
+  color: var(--oms-text-subtle, #969696) !important;
+}
+
+/* ---- Inputs -------------------------------------------------------------- */
+.dselect_container #sort_by_droplist,
+#additional_search_options .range_container .range_input,
+input[type="text"],
+input[type="search"],
+select,
+textarea {
+  background: var(--oms-surface) !important;
+  color: var(--oms-text) !important;
+  border: 1px solid var(--oms-border) !important;
+  border-radius: var(--oms-radius-small, 8px) !important;
+}
+
+/* ---- Store game page background ------------------------------------------ */
+.game_bg.application {
+  background: var(--oms-bg) !important;
+}
+
+/* ---- Scrollbars ---------------------------------------------------------- */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
