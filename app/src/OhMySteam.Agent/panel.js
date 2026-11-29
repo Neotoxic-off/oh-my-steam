@@ -136,10 +136,20 @@
     clone.classList.remove('active');
     clone.removeAttribute('href');
     relabel(clone);
-    clone.onclick = open;
     nav.strip.appendChild(clone);
     return true;
   };
+
+  // Open on a capturing click anywhere inside our trigger. Steam's nav tabs route clicks through
+  // React handlers on nested elements, so a plain onclick on the clone can be swallowed; a document
+  // capture handler fires first, whatever child the click lands on, and we stop Steam from routing.
+  if (!doc.__ohMySteamClick) {
+    doc.__ohMySteamClick = true;
+    doc.addEventListener('click', (e) => {
+      const hit = e.target && e.target.closest && e.target.closest('#' + BTN);
+      if (hit) { e.preventDefault(); e.stopPropagation(); open(); }
+    }, true);
+  }
 
   let mode = 'tab';
   if (!mountTab()) {
@@ -150,7 +160,6 @@
     pill.className = 'oms-pill';
     pill.innerHTML = '<i></i>oh-my-steam';
     pill.title = 'oh-my-steam themes';
-    pill.onclick = open;
   } else {
     // React may rebuild the nav and drop our tab; put it back when it does.
     const nav = findNav();

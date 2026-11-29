@@ -41,6 +41,11 @@ class FakeElement {
   removeAttribute(k) { delete this[k]; }
   addEventListener() {}
   contains(node) { for (let n = node; n; n = n.parentElement) if (n === this) return true; return false; }
+  closest(sel) {
+    const id = sel.startsWith('#') ? sel.slice(1) : null;
+    for (let n = this; n; n = n.parentElement) if (id && n.id === id) return n;
+    return null;
+  }
   cloneNode() {
     const copy = new FakeElement(this.tag);
     copy._text = this._text; copy.className = this.className; copy.innerHTML = this.innerHTML;
@@ -48,7 +53,6 @@ class FakeElement {
     return copy;
   }
   querySelectorAll() { return []; }
-  closest() { return null; }
 }
 class FakeDocument {
   constructor() {
@@ -64,6 +68,7 @@ class FakeDocument {
   _all() { const out = []; const walk = (n) => n.children.forEach((c) => { out.push(c); walk(c); }); walk(this.documentElement); return out; }
   getElementById(id) { return this._all().find((e) => e.id === id) || null; }
   querySelectorAll() { return this._all(); }
+  addEventListener(type, fn) { (this.listeners ||= []).push({ type, fn }); }
 }
 class FakeMutationObserver {
   constructor(cb) { this.cb = cb; }
@@ -181,8 +186,11 @@ console.log('panel.js nav tab');
   check('labels the cloned tab oh-my-steam', mine && mine.textContent === 'oh-my-steam');
   check('keeps the native tab class', mine && mine.className.includes('tab_link'));
 
-  mine.onclick();
-  check('clicking the tab opens the panel', doc.getElementById('oms-panel').classList.contains('open'));
+  const click = (target) => doc.listeners.filter((l) => l.type === 'click')
+    .forEach((l) => l.fn({ target, preventDefault() {}, stopPropagation() {} }));
+  const label = [...mine.children][0] || mine; // click lands on a child, as in Steam
+  click(label);
+  check('clicking inside the tab opens the panel', doc.getElementById('oms-panel').classList.contains('open'));
 
   strip.children = strip.children.filter((c) => c !== mine);
   doc.observers.forEach((o) => o.cb());
