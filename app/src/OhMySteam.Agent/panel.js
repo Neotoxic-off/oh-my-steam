@@ -151,21 +151,44 @@
     }, true);
   }
 
-  let mode = 'tab';
-  if (!mountTab()) {
-    // Fallback: a floating pill if the nav strip could not be found.
-    mode = 'pill';
+  const Observer = (main.m_popup && main.m_popup.MutationObserver) || window.MutationObserver;
+  const watchStrip = () => {
+    const nav = findNav();
+    // React may rebuild the nav and drop our tab; put it back when it does.
+    if (nav && Observer) {
+      new Observer(() => { if (!doc.getElementById(BTN)) mountTab(); }).observe(nav.strip, { childList: true });
+    }
+  };
+  const mountPill = () => {
     let pill = doc.getElementById(BTN);
     if (!pill) { pill = doc.createElement('button'); pill.id = BTN; doc.body.appendChild(pill); }
     pill.className = 'oms-pill';
     pill.innerHTML = '<i></i>oh-my-steam';
     pill.title = 'oh-my-steam themes';
+  };
+
+  let mode;
+  if (mountTab()) {
+    mode = 'tab';
+    watchStrip();
   } else {
-    // React may rebuild the nav and drop our tab; put it back when it does.
-    const nav = findNav();
-    const Observer = (main.m_popup && main.m_popup.MutationObserver) || window.MutationObserver;
-    if (nav && Observer) {
-      new Observer(() => { if (!doc.getElementById(BTN)) mountTab(); }).observe(nav.strip, { childList: true });
+    // The nav often has not rendered yet when we first run; show a pill now and upgrade it to a real
+    // tab as soon as the nav appears. The pill and the tab share the same id, so the click handler
+    // above covers both.
+    mode = 'pill';
+    mountPill();
+    if (!doc.__ohMySteamUpgrade) {
+      doc.__ohMySteamUpgrade = true;
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        const current = doc.getElementById(BTN);
+        if (findNav() && (!current || current.className === 'oms-pill')) {
+          if (current) current.remove();
+          if (mountTab()) { watchStrip(); clearInterval(timer); }
+        }
+        if (tries > 60) clearInterval(timer);
+      }, 500);
     }
   }
 
