@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -11,6 +13,7 @@ using System.Threading.Tasks;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 using OhMySteam.App.ViewModels;
@@ -28,6 +31,11 @@ public sealed partial class MainWindow : Window
     private const string PreviewUrl = "https://" + PreviewHost + "/preview.html";
     private const string SigningKeyResource = "OhMySteam.App.signing-key.pub";
 
+    /// <summary>Card colours for a theme whose swatches are missing, in <see cref="ThemePalette.ExtractSwatches"/> order.</summary>
+    private static readonly string[] FallbackSwatches = ["#202124", "#2b2d31", "#1a1b1e", "#5b6cff", "#f2f3f5"];
+
+    private static readonly Vector3 CardLift = new(0, -4, 0);
+
     private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(30);
 
     // One client and key for the app's lifetime.
@@ -39,6 +47,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
         WindowsFileSystem fileSystem = new WindowsFileSystem();
         SteamInstaller installer = new SteamInstaller(fileSystem, new RegistrySteamLocator());
         ViewModel = new MainViewModel(installer, AppFile("version.dll"), Elevation.IsElevated());
@@ -65,6 +75,23 @@ public sealed partial class MainWindow : Window
         return new SolidColorBrush(ColorHelper.FromArgb(255, red, green, blue));
     }
 
+    /// <summary>Swatch <paramref name="index"/> of a theme, or a neutral stand-in when the theme does not set it.</summary>
+    public static SolidColorBrush SwatchAt(IReadOnlyList<ThemeSwatch> swatches, int index)
+    {
+        ArgumentNullException.ThrowIfNull(swatches);
+        return SwatchBrush(index < swatches.Count ? swatches[index].Hex : FallbackSwatches[index]);
+    }
+
+    /// <summary>A card's mood: the theme's sidebar and window surfaces fading into its accent.</summary>
+    public static LinearGradientBrush CardBackground(IReadOnlyList<ThemeSwatch> swatches)
+    {
+        LinearGradientBrush brush = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
+        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 1).Color, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 0).Color, Offset = 0.55 });
+        brush.GradientStops.Add(new GradientStop { Color = SwatchAt(swatches, 3).Color, Offset = 1.15 });
+        return brush;
+    }
+
     public static Visibility VisibleIfText(string? text) =>
         string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -78,6 +105,7 @@ public sealed partial class MainWindow : Window
 
     private static ThemeRuntime LoadRuntime() => new(
         File.ReadAllText(Path.Combine(AssetsDirectory(), "_base.css")),
+        File.ReadAllText(Path.Combine(AssetsDirectory(), "_layout.css")),
         File.ReadAllText(Path.Combine(AssetsDirectory(), "loader.js")),
         File.ReadAllText(Path.Combine(AssetsDirectory(), "web.css")));
 
@@ -94,11 +122,24 @@ public sealed partial class MainWindow : Window
     private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         Gallery.SelectedTheme = ThemeList.SelectedItem as ThemeCardViewModel;
 
+    private async void OnCardPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        FrameworkElement card = (FrameworkElement)sender;
+        card.Translation = CardLift;
+        await ShowPreviewAsync(card.DataContext as ThemeCardViewModel);
+    }
+
+    private async void OnCardPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        ((UIElement)sender).Translation = Vector3.Zero;
+        await ShowPreviewAsync(Gallery.SelectedTheme);
+    }
+
     private async void OnGalleryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ThemeGalleryViewModel.SelectedTheme))
         {
-            await ShowPreviewAsync();
+            await ShowPreviewAsync(Gallery.SelectedTheme);
         }
     }
 
@@ -141,19 +182,19 @@ public sealed partial class MainWindow : Window
     private async void OnPreviewNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
         _previewReady = args.IsSuccess;
-        await ShowPreviewAsync();
+        await ShowPreviewAsync(Gallery.SelectedTheme);
     }
 
-    /// <summary>Puts the selected overlay into the preview's style element. The CSS travels as a JSON
+    /// <summary>Puts a theme's overlay (none for null) into the preview's style element. The CSS travels as a JSON
     /// string literal, so it can never be read as script or markup.</summary>
-    private async Task ShowPreviewAsync()
+    private async Task ShowPreviewAsync(ThemeCardViewModel? theme)
     {
         if (!_previewReady)
         {
             return;
         }
 
-        string css = Gallery.SelectedTheme?.OverlayCss ?? string.Empty;
+        string css = theme?.OverlayCss ?? string.Empty;
         try
         {
             await Preview.CoreWebView2.ExecuteScriptAsync($"window.omsSetTheme({JsonSerializer.Serialize(css)});");

@@ -71,3 +71,15 @@
     --adw-transition: 140ms ease !important;
     --adw-card-shadow: 0 0 0 1px rgba(194, 168, 120, 0.25) !important;
 }
+
+/* Layout presets, implemented by themes/_layout.css */
+:root
+{
+    --oms-nav: top;
+    --oms-sidebar: left;
+    --oms-hero: none;
+    --oms-play: left;
+    --oms-icons: hex;
+    --oms-controls: left;
+    --oms-tabs: segmented;
+}

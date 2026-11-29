@@ -12,7 +12,7 @@ public sealed class ThemeActivatorTests
     private const string ActiveDir = @"C:\Users\me\AppData\Local\oh-my-steam\active";
     private const string Overlay = ":root { --adw-window-bg: #000000 !important; }";
 
-    private static readonly ThemeRuntime Runtime = new("/* base */", "/* loader */", "/* web */");
+    private static readonly ThemeRuntime Runtime = new("/* base */", "/* layout */", "/* loader */", "/* web */");
 
     [Fact]
     public void Activate_WritesThemeLoaderWebAndId()
@@ -24,7 +24,7 @@ public sealed class ThemeActivatorTests
 
         fs.Files.Should().BeEquivalentTo(new Dictionary<string, string>
         {
-            [Path.Combine(ActiveDir, "theme.css")] = "/* base */\n" + Overlay,
+            [Path.Combine(ActiveDir, "theme.css")] = "/* base */\n/* layout */\n" + Overlay,
             [Path.Combine(ActiveDir, "loader.js")] = "/* loader */",
             [Path.Combine(ActiveDir, "web.css")] = "/* web */",
             [Path.Combine(ActiveDir, "theme.id")] = "nord",

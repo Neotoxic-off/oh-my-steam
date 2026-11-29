@@ -74,3 +74,15 @@ body.DesktopUI div._1ENHEsrSLcTRtPQFl1F-wL
 {
     background: var(--oms-wallpaper), var(--adw-window-bg) !important;
 }
+
+/* Layout presets, implemented by themes/_layout.css */
+:root
+{
+    --oms-nav: bottom;
+    --oms-sidebar: floating;
+    --oms-hero: tall;
+    --oms-play: left;
+    --oms-icons: square;
+    --oms-controls: right;
+    --oms-tabs: underline;
+}

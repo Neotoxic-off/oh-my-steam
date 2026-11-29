@@ -69,3 +69,15 @@
     --adw-card-shadow: none !important;
     --adw-card-outline: inset 0 -1px rgba(35, 48, 42, 0.10) !important;
 }
+
+/* Layout presets, implemented by themes/_layout.css */
+:root
+{
+    --oms-nav: top;
+    --oms-sidebar: floating;
+    --oms-hero: tall;
+    --oms-play: center;
+    --oms-icons: round;
+    --oms-controls: right;
+    --oms-tabs: underline;
+}

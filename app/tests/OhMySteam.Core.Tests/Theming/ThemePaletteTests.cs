@@ -60,4 +60,30 @@ public sealed class ThemePaletteTests
     {
         ThemePalette.ExtractSwatches(":root { --adw-window-bg: #11223344; }").Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("#000000", true)]
+    [InlineData("#2e3440", true)]
+    [InlineData("#7f7f7f", true)]
+    [InlineData("#808080", false)]
+    [InlineData("#f4f8fd", false)]
+    [InlineData("#FFFFFF", false)]
+    public void IsDark_ComparesPerceivedBrightnessToHalf(string hex, bool expected)
+    {
+        ThemePalette.IsDark(hex).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ffffff")]
+    [InlineData("#fff")]
+    [InlineData("# fffff")]
+    [InlineData("#gggggg")]
+    [InlineData("#11223344")]
+    public void IsDark_WithMalformedColour_ThrowsArgumentException(string hex)
+    {
+        Action act = () => ThemePalette.IsDark(hex);
+
+        act.Should().Throw<ArgumentException>().WithParameterName(nameof(hex));
+    }
 }

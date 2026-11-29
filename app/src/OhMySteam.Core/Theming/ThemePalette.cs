@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace OhMySteam.Core.Theming;
@@ -40,6 +41,23 @@ public static partial class ThemePalette
         }
 
         return swatches;
+    }
+
+    /// <summary>True when a <c>#rrggbb</c> colour reads as dark (perceived brightness below half).</summary>
+    /// <exception cref="ArgumentException">The value is not <c>#rrggbb</c>.</exception>
+    public static bool IsDark(string hex)
+    {
+        ArgumentNullException.ThrowIfNull(hex);
+        if (hex.Length != 7 || hex[0] != '#'
+            || !int.TryParse(hex.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb))
+        {
+            throw new ArgumentException($"Expected a #rrggbb colour, got '{hex}'.", nameof(hex));
+        }
+
+        int red = (rgb >> 16) & 0xFF;
+        int green = (rgb >> 8) & 0xFF;
+        int blue = rgb & 0xFF;
+        return (299 * red) + (587 * green) + (114 * blue) < 128_000;
     }
 
     /// <summary>Returns the first top-level <c>:root { ... }</c> block of <paramref name="css"/>

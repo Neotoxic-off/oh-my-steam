@@ -28,10 +28,11 @@
   <ItemGroup>
     <!-- The pinned store key: rotating it means replacing store/signing-key.pub. -->
     <EmbeddedResource Include="..\..\..\store\signing-key.pub" LogicalName="OhMySteam.App.signing-key.pub" />
-    <!-- Trusted runtime files written to the active folder on apply; the preview page reads _base.css too. -->
+    <!-- Trusted runtime files written to the active folder on apply; the preview page reads _base.css too (not _layout.css: its {{Token}} selectors only resolve in Steam). -->
     <Content Include="..\OhMySteam.Agent\loader.js" Link="Assets\loader.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\OhMySteam.Agent\web.css" Link="Assets\web.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\themes\_base.css" Link="Assets\_base.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\themes\_layout.css" Link="Assets\_layout.css" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\preview.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

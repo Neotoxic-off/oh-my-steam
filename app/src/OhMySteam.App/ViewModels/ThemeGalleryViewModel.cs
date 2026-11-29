@@ -39,16 +39,29 @@ public partial class ThemeGalleryViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
+    /// <summary>Why the catalogue could not be loaded, or null when it loaded.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoadError))]
+    public partial string? LoadError { get; set; }
+
+    public bool HasLoadError => LoadError is not null;
+
+    /// <summary>True once a catalogue loaded with no theme in it.</summary>
+    [ObservableProperty]
+    public partial bool IsEmpty { get; set; }
+
     [RelayCommand]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         IsLoading = true;
+        LoadError = null;
+        IsEmpty = false;
         try
         {
             StoreResult<StoreIndex> result = await _catalog.FetchIndexAsync(cancellationToken);
             if (result.Value is null)
             {
-                Status = result.Error ?? "The theme catalogue could not be loaded.";
+                LoadError = result.Error ?? "The theme catalogue could not be loaded.";
                 return;
             }
 
@@ -71,6 +84,7 @@ public partial class ThemeGalleryViewModel : ObservableObject
 
         await Task.WhenAll(Themes.Select(card => DownloadAsync(card, cancellationToken)));
         SelectedTheme = Themes.FirstOrDefault(card => card.IsActive) ?? Themes.FirstOrDefault();
+        IsEmpty = Themes.Count == 0;
         Status = $"{Themes.Count} themes available.";
     }
 
@@ -79,6 +93,19 @@ public partial class ThemeGalleryViewModel : ObservableObject
         StoreResult<string> result = await _catalog.DownloadThemeAsync(card.Entry, cancellationToken);
         card.OverlayCss = result.Value;
         card.Error = result.Error;
+    }
+
+    partial void OnSelectedThemeChanged(ThemeCardViewModel? oldValue, ThemeCardViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.IsSelected = false;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsSelected = true;
+        }
     }
 
     private bool CanApply() => SelectedTheme?.OverlayCss is not null;

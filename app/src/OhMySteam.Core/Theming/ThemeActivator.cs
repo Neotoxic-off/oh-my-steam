@@ -28,7 +28,7 @@ public sealed class ThemeActivator
         _runtime = runtime;
     }
 
-    /// <summary>Makes <paramref name="overlayCss"/> (on top of the shared base) the active theme.</summary>
+    /// <summary>Makes <paramref name="overlayCss"/> (on top of the shared base and layout presets) the active theme.</summary>
     public void Activate(string themeId, string overlayCss)
     {
         ArgumentNullException.ThrowIfNull(themeId);
@@ -44,7 +44,7 @@ public sealed class ThemeActivator
         }
 
         _fileSystem.CreateDirectory(_activeDirectory);
-        Replace(ThemeFile, _runtime.BaseCss + "\n" + overlayCss);
+        Replace(ThemeFile, _runtime.BaseCss + "\n" + _runtime.LayoutCss + "\n" + overlayCss);
         Replace(LoaderFile, _runtime.LoaderJs);
         Replace(WebFile, _runtime.WebCss);
         Replace(IdFile, themeId);

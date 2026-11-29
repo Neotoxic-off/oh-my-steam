@@ -6,125 +6,165 @@
     xmlns:vm="using:OhMySteam.App.ViewModels"
     Title="oh-my-steam">
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <MicaBackdrop Kind="BaseAlt" />
     </Window.SystemBackdrop>
 
-    <Grid Padding="24" RowSpacing="16">
+    <Grid RequestedTheme="Dark">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="oh-my-steam" Style="{ThemeResource TitleTextBlockStyle}" />
-            <TextBlock Text="Theme the Steam client. Pick a theme, preview it, then apply it."
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
+        <!-- Custom title bar; the gear opens the Steam integration settings -->
+        <TitleBar x:Name="AppTitleBar" Title="oh-my-steam" Subtitle="Steam themes">
+            <TitleBar.RightHeader>
+                <Button x:Name="SettingsButton" Margin="0,0,4,0" Padding="10,6"
+                        Background="Transparent" BorderThickness="0"
+                        AutomationProperties.Name="Steam integration settings"
+                        ToolTipService.ToolTip="Steam integration settings">
+                    <FontIcon Glyph="&#xE713;" FontSize="16" />
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel Width="320" Spacing="12">
+                                <TextBlock Text="Steam integration" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Button Content="Install" HorizontalAlignment="Stretch"
+                                        Command="{x:Bind ViewModel.InstallCommand}" Style="{ThemeResource AccentButtonStyle}" />
+                                <Button Content="Restore stock Steam" HorizontalAlignment="Stretch"
+                                        Command="{x:Bind ViewModel.RestoreCommand}" />
+                                <HyperlinkButton Content="Check again" Command="{x:Bind ViewModel.RefreshCommand}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </TitleBar.RightHeader>
+        </TitleBar>
 
-        <!-- Install / status strip -->
-        <Border Grid.Row="1" Padding="16,12" CornerRadius="8"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        <!-- Large live preview of the hovered or selected theme -->
+        <Border Grid.Row="1" Margin="20,4,20,0" CornerRadius="12"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-            <Grid ColumnSpacing="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Install" Command="{x:Bind ViewModel.InstallCommand}" Style="{ThemeResource AccentButtonStyle}" />
-                    <Button Content="Restore stock Steam" Command="{x:Bind ViewModel.RestoreCommand}" />
-                    <Button Content="Refresh" Command="{x:Bind ViewModel.RefreshCommand}" />
-                </StackPanel>
-            </Grid>
+            <WebView2 x:Name="Preview" />
         </Border>
 
-        <Grid Grid.Row="2" ColumnSpacing="16">
+        <!-- Selected theme details and the main action -->
+        <Grid Grid.Row="2" Margin="24,16,24,8" ColumnSpacing="24">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="340" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Gallery.SelectedTheme.Name, Mode=OneWay, FallbackValue=''}"
+                           Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind Gallery.SelectedTheme.Byline, Mode=OneWay, FallbackValue=''}"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{x:Bind Gallery.SelectedTheme.Description, Mode=OneWay, FallbackValue=''}"
+                           Margin="0,4,0,0" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                <Button Content="Apply theme" MinWidth="168" Height="40" HorizontalAlignment="Right"
+                        FontWeight="SemiBold"
+                        Command="{x:Bind Gallery.ApplyCommand}" Style="{ThemeResource AccentButtonStyle}" />
+                <TextBlock Text="{x:Bind Gallery.Status, Mode=OneWay}" MaxWidth="320" TextWrapping="Wrap"
+                           HorizontalAlignment="Right" HorizontalTextAlignment="Right"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
 
-            <!-- Theme gallery -->
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="Themes" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                    <ProgressRing IsActive="{x:Bind Gallery.IsLoading, Mode=OneWay}" Width="18" Height="18" />
-                </StackPanel>
-                <ListView x:Name="ThemeList" Grid.Row="1" SelectionMode="Single"
-                          ItemsSource="{x:Bind Gallery.Themes}"
-                          SelectedItem="{x:Bind Gallery.SelectedTheme, Mode=OneWay}"
-                          SelectionChanged="OnThemeSelectionChanged">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="Margin" Value="0,0,0,8" />
-                            <Setter Property="Padding" Value="0" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ThemeCardViewModel">
-                            <Border Padding="14,12" CornerRadius="8"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                                <StackPanel Spacing="4">
-                                    <Grid>
-                                        <TextBlock Text="{x:Bind Name}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                        <TextBlock Text="Active" HorizontalAlignment="Right"
-                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                   Visibility="{x:Bind IsActive, Mode=OneWay}" />
-                                    </Grid>
-                                    <TextBlock Text="{x:Bind Byline}" Style="{ThemeResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <TextBlock Text="{x:Bind Description}" TextWrapping="Wrap"
-                                               Visibility="{x:Bind local:MainWindow.VisibleIfText(Description)}" />
-                                    <ItemsControl ItemsSource="{x:Bind Swatches, Mode=OneWay}" Margin="0,4,0,0">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="6" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:ThemeSwatch">
-                                                <Ellipse Width="18" Height="18" Fill="{x:Bind local:MainWindow.SwatchBrush(Hex)}"
-                                                         Stroke="{ThemeResource CardStrokeColorDefaultBrush}" StrokeThickness="1" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Text="{x:Bind Error, Mode=OneWay}" TextWrapping="Wrap"
-                                               Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                               Visibility="{x:Bind local:MainWindow.VisibleIfText(Error), Mode=OneWay}" />
+        <!-- Theme carousel with its loading, error and empty states -->
+        <Grid Grid.Row="3" Height="172" Margin="0,0,0,12">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal" Spacing="12"
+                        Visibility="{x:Bind Gallery.IsLoading, Mode=OneWay}">
+                <ProgressRing IsActive="{x:Bind Gallery.IsLoading, Mode=OneWay}" Width="24" Height="24" />
+                <TextBlock Text="Loading themes..." VerticalAlignment="Center" />
+            </StackPanel>
+            <InfoBar Margin="24,0" VerticalAlignment="Center" Severity="Error" IsClosable="False"
+                     Title="Themes unavailable" Message="{x:Bind Gallery.LoadError, Mode=OneWay}"
+                     IsOpen="{x:Bind Gallery.HasLoadError, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button Content="Retry" Command="{x:Bind Gallery.LoadCommand}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <TextBlock Text="The catalogue has no themes yet." HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="{x:Bind Gallery.IsEmpty, Mode=OneWay}" />
+
+            <GridView x:Name="ThemeList" SelectionMode="Single" Padding="20,8"
+                      AutomationProperties.Name="Themes"
+                      ItemsSource="{x:Bind Gallery.Themes}"
+                      SelectedItem="{x:Bind Gallery.SelectedTheme, Mode=OneWay}"
+                      SelectionChanged="OnThemeSelectionChanged"
+                      ScrollViewer.HorizontalScrollMode="Enabled"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.VerticalScrollMode="Disabled"
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <GridView.Resources>
+                    <!-- The card itself is the visual: no grey plate; the card template draws the selection ring -->
+                    <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPressed" Color="Transparent" />
+                    <Thickness x:Key="GridViewItemSelectedBorderThickness">0</Thickness>
+                </GridView.Resources>
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
+                <GridView.ItemContainerStyle>
+                    <Style TargetType="GridViewItem">
+                        <Setter Property="Margin" Value="0,0,12,0" />
+                        <Setter Property="CornerRadius" Value="12" />
+                        <Setter Property="Padding" Value="4" />
+                    </Style>
+                </GridView.ItemContainerStyle>
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ThemeCardViewModel">
+                        <Grid Width="216" Height="136" CornerRadius="8"
+                              AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}"
+                              Background="{x:Bind local:MainWindow.CardBackground(Swatches), Mode=OneWay}"
+                              PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited">
+                            <Grid.TranslationTransition>
+                                <Vector3Transition Duration="0:0:0.15" />
+                            </Grid.TranslationTransition>
+
+                            <Border Height="4" VerticalAlignment="Bottom"
+                                    Background="{x:Bind local:MainWindow.SwatchAt(Swatches, 3), Mode=OneWay}" />
+
+                            <Border Margin="10" Padding="8,2" CornerRadius="10"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Background="{x:Bind local:MainWindow.SwatchAt(Swatches, 3), Mode=OneWay}"
+                                    Visibility="{x:Bind IsActive, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="White" />
+                                    <TextBlock Text="Active" FontSize="11" FontWeight="SemiBold" Foreground="White" />
                                 </StackPanel>
                             </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Grid>
 
-            <!-- Preview and apply -->
-            <Grid Grid.Column="1" RowSpacing="12">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <WebView2 x:Name="Preview" />
-                </Border>
-                <Grid Grid.Row="1" ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{x:Bind Gallery.Status, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Content="Apply" MinWidth="120"
-                            Command="{x:Bind Gallery.ApplyCommand}" Style="{ThemeResource AccentButtonStyle}" />
-                </Grid>
-            </Grid>
+                            <Border CornerRadius="8" BorderThickness="2"
+                                    BorderBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                                    Visibility="{x:Bind IsSelected, Mode=OneWay}" />
+
+                            <StackPanel Margin="14,0,14,14" VerticalAlignment="Bottom" Spacing="0">
+                                <TextBlock Text="{x:Bind ModeLabel, Mode=OneWay}" FontSize="11" Opacity="0.75"
+                                           CharacterSpacing="80"
+                                           Foreground="{x:Bind local:MainWindow.SwatchAt(Swatches, 4), Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind Name}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{x:Bind local:MainWindow.SwatchAt(Swatches, 4), Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind Error, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                           Visibility="{x:Bind local:MainWindow.VisibleIfText(Error), Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
         </Grid>
     </Grid>
 </Window>
