@@ -23,28 +23,47 @@ class FakeClassList {
 }
 class FakeElement {
   constructor(tag) {
-    this.tag = tag; this.id = ''; this.textContent = ''; this.innerHTML = '';
-    this.title = ''; this.className = ''; this.dataset = {}; this.style = {};
-    this.children = []; this.classList = new FakeClassList(); this.onclick = null; this.oninput = null;
+    this.tag = tag; this.tagName = (tag || '').toUpperCase(); this.id = ''; this._text = '';
+    this.innerHTML = ''; this.title = ''; this.className = ''; this.dataset = {}; this.style = {};
+    this.children = []; this.parentElement = null; this.ownerDoc = null;
+    this.classList = new FakeClassList(); this.onclick = null; this.oninput = null;
   }
-  appendChild(node) { this.children.push(node); if (this.ownerDoc) this.ownerDoc.register(node); return node; }
+  appendChild(node) {
+    node.parentElement = this;
+    const adopt = (n) => { n.ownerDoc = this.ownerDoc; n.children.forEach(adopt); };
+    adopt(node);
+    this.children.push(node);
+    return node;
+  }
+  get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join('') : this._text; }
+  set textContent(v) { this.children = []; this._text = v; }
   setAttribute(k, v) { this[k] = v; }
+  removeAttribute(k) { delete this[k]; }
   addEventListener() {}
+  contains(node) { for (let n = node; n; n = n.parentElement) if (n === this) return true; return false; }
+  cloneNode() {
+    const copy = new FakeElement(this.tag);
+    copy._text = this._text; copy.className = this.className; copy.innerHTML = this.innerHTML;
+    this.children.forEach((c) => copy.appendChild(c.cloneNode(true)));
+    return copy;
+  }
   querySelectorAll() { return []; }
   closest() { return null; }
 }
 class FakeDocument {
   constructor() {
-    this.byId = new Map();
+    this.observers = [];
     this.documentElement = this._make('html');
     this.head = this._make('head');
     this.body = this._make('body');
-    this.observers = [];
+    this.documentElement.appendChild(this.head);
+    this.documentElement.appendChild(this.body);
   }
   _make(tag) { const e = new FakeElement(tag); e.ownerDoc = this; return e; }
-  register(node) { if (node.id) this.byId.set(node.id, node); }
   createElement(tag) { return this._make(tag); }
-  getElementById(id) { return this.byId.get(id) || null; }
+  _all() { const out = []; const walk = (n) => n.children.forEach((c) => { out.push(c); walk(c); }); walk(this.documentElement); return out; }
+  getElementById(id) { return this._all().find((e) => e.id === id) || null; }
+  querySelectorAll() { return this._all(); }
 }
 class FakeMutationObserver {
   constructor(cb) { this.cb = cb; }
@@ -91,6 +110,7 @@ function installGlobals(popups) {
 }
 const loadScript = (file) => (0, eval)(readFileSync(join(AGENT, file), 'utf8'));
 const styleOf = (p) => p._doc.getElementById('oh-my-steam');
+const removeNode = (el) => { if (el && el.parentElement) el.parentElement.children = el.parentElement.children.filter((c) => c !== el); };
 
 // ---- loader.js -------------------------------------------------------------
 console.log('loader.js');
@@ -109,12 +129,12 @@ console.log('loader.js');
 
   // A window reloads its document: the load handler must re-apply.
   const main = popups[0];
-  main._doc.byId.delete('oh-my-steam');
+  removeNode(styleOf(main));
   main._win.loadHandlers.forEach((fn) => fn());
   check('re-applies when the window reloads (load event)', !!styleOf(main));
 
   // Steam rebuilds the DOM and drops our <style>: the observer must put it back.
-  main._doc.byId.delete('oh-my-steam');
+  removeNode(styleOf(main));
   main._doc.observers.forEach((o) => o.cb());
   check('re-applies when the <style> is removed (observer)', !!styleOf(main));
 
@@ -135,8 +155,38 @@ console.log('panel.js');
 
   check('panel reports ok', out.ok === true);
   check('builds the theme grid and options', out.themes >= 6 && out.options >= 1);
-  check('mounts the top-bar tab, not a gear', doc.getElementById('oms-gear') && doc.getElementById('oms-gear').innerHTML.includes('oh-my-steam'));
+  check('falls back to a pill when no nav is present', out.trigger === 'pill');
+  check('pill is labelled oh-my-steam', doc.getElementById('oms-gear') && doc.getElementById('oms-gear').innerHTML.includes('oh-my-steam'));
   check('mounts the overlay panel', !!doc.getElementById('oms-panel'));
+}
+
+// ---- panel.js: real tab cloned into the nav ---------------------------------
+console.log('panel.js nav tab');
+{
+  const popups = [popup('SP Desktop_uid0')];
+  installGlobals(popups);
+  const doc = popups[0]._doc;
+  const strip = doc.createElement('div'); strip.className = 'main_nav';
+  for (const label of ['Store', 'Library', 'Community']) {
+    const tab = doc.createElement('a'); tab.className = 'tab_link';
+    const span = doc.createElement('span'); span.textContent = label;
+    tab.appendChild(span); strip.appendChild(tab);
+  }
+  doc.body.appendChild(strip);
+
+  const out = JSON.parse(loadScript('panel.js'));
+  const mine = doc.getElementById('oms-gear');
+  check('uses a real nav tab, not a pill', out.trigger === 'tab');
+  check('inserts the tab into the nav strip', mine && mine.parentElement === strip && strip.children.length === 4);
+  check('labels the cloned tab oh-my-steam', mine && mine.textContent === 'oh-my-steam');
+  check('keeps the native tab class', mine && mine.className.includes('tab_link'));
+
+  mine.onclick();
+  check('clicking the tab opens the panel', doc.getElementById('oms-panel').classList.contains('open'));
+
+  strip.children = strip.children.filter((c) => c !== mine);
+  doc.observers.forEach((o) => o.cb());
+  check('re-adds the tab when the nav rebuilds', !!doc.getElementById('oms-gear'));
 }
 
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILED`);

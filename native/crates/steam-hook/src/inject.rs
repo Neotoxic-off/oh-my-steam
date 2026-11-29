@@ -119,21 +119,20 @@ fn apply(client: &Arc<CdpClient>, theme: &Theme, role: Role, session: &str) {
                 // panel.js is a self-invoking expression; evaluate it as-is.
                 evaluate(client, panel, session);
             }
+            probe_nav(client, session);
+            probe_tokens(client, session);
         }
         Role::Web => {
             let web_css = format!("{}\n{}", theme.root, theme.web);
             let style = web_style(&web_css);
-            let result = evaluate(client, &style, session);
+            evaluate(client, &style, session);
             // Persist across navigation inside the web target.
             client.send(
                 "Page.addScriptToEvaluateOnNewDocument",
                 json!({ "source": style }),
                 Some(session),
             );
-            let info = result
-                .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
-                .unwrap_or_else(|| "none".to_owned());
-            log::line(&format!("web injected: {info}"));
+            probe_web(client, session);
         }
         Role::Login => {
             let login_css = format!("{} html,body{{background:var(--oms-bg) !important}}", theme.root);
@@ -163,6 +162,60 @@ fn run_loader(client: &Arc<CdpClient>, call: &str, session: &str) {
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
     log::line("loader did not become ready");
+}
+
+/// Dev probe: log every class token the loader resolved from Steam's webpack, so the theme CSS can
+/// be written against the real vocabulary.
+fn probe_tokens(client: &Arc<CdpClient>, session: &str) {
+    let probe = "(()=>{const s=window.__ohMySteam;\
+        return s&&s.index?JSON.stringify([...s.index.keys()].sort()):'';})()";
+    if let Some(value) = evaluate(client, probe, session)
+        .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
+        .filter(|value| !value.is_empty())
+    {
+        log::line(&format!("tokens: {value}"));
+    }
+}
+
+/// Dev probe: log the DOM structure around the top nav tabs so the panel can inject a real tab
+/// (matching Steam's markup) rather than a floating pill.
+fn probe_nav(client: &Arc<CdpClient>, session: &str) {
+    let probe = "(()=>{const m=g_PopupManager.GetExistingPopup('SP Desktop_uid0');\
+        if(!m||!m.m_popup)return'';const d=m.m_popup.document;\
+        const t=[...d.querySelectorAll('*')].find(e=>['Store','Library','Community'].includes((e.textContent||'').trim())&&e.children.length===0);\
+        if(!t)return'';const chain=[];let n=t;for(let i=0;i<6&&n;i++){chain.push((n.tagName||'')+'.'+(n.className||''));n=n.parentElement;}\
+        const strip=t.parentElement&&t.parentElement.parentElement;\
+        return JSON.stringify({chain,strip:strip?strip.outerHTML.slice(0,500):''});})()";
+    for _ in 0..20 {
+        let value = evaluate(client, probe, session)
+            .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
+            .filter(|value| !value.is_empty());
+        if let Some(value) = value {
+            log::line(&format!("nav: {value}"));
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+}
+
+/// Dev probe: once the web page has a body, log the big containers and their background colour, so
+/// the web stylesheet can target the elements that actually paint the page.
+fn probe_web(client: &Arc<CdpClient>, session: &str) {
+    let probe = "(()=>{if(!document.body)return'';const out=[];\
+        for(const e of document.querySelectorAll('body *')){const s=getComputedStyle(e);\
+        if(e.offsetHeight>400&&s.backgroundColor!=='rgba(0, 0, 0, 0)')\
+        out.push((e.className||e.tagName)+' | '+s.backgroundColor);}\
+        return JSON.stringify([...new Set(out)].slice(0,8));})()";
+    for _ in 0..20 {
+        let value = evaluate(client, probe, session)
+            .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
+            .filter(|value| !value.is_empty());
+        if let Some(value) = value {
+            log::line(&format!("web containers: {value}"));
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
 }
 
 fn evaluate(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<Value> {

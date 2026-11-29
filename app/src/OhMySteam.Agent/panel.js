@@ -44,11 +44,11 @@
     #${PANEL} button.act{border:1px solid #2a313b;background:#1b2028;color:#eef2f7;border-radius:9px;
       padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
     #${PANEL} button.act.primary{background:#26bbff;color:#001018;border-color:transparent}
-    #${BTN}{position:fixed;top:5px;right:232px;z-index:99998;-webkit-app-region:no-drag;
+    #${BTN}.oms-pill{position:fixed;top:5px;right:232px;z-index:99998;-webkit-app-region:no-drag;
       display:flex;align-items:center;gap:7px;height:30px;padding:0 13px;border-radius:999px;
       background:#1b2028;color:#dfe6ee;border:1px solid #2a313b;font-size:13px;font-weight:600;cursor:pointer}
-    #${BTN}:hover{background:#232a33;border-color:#3a434f}
-    #${BTN} i{width:9px;height:9px;border-radius:50%;background:#26bbff}
+    #${BTN}.oms-pill:hover{background:#232a33;border-color:#3a434f}
+    #${BTN}.oms-pill i{width:9px;height:9px;border-radius:50%;background:#26bbff}
   `;
   let style = doc.getElementById(STYLE);
   if (!style) { style = doc.createElement('style'); style.id = STYLE; doc.head.appendChild(style); }
@@ -103,11 +103,62 @@
     if (t.dataset.opt) apply(t.dataset.opt, t.type === 'checkbox' ? (t.checked ? 'on' : 'off') : t.value);
   };
 
-  let tab = doc.getElementById(BTN);
-  if (!tab) { tab = doc.createElement('button'); tab.id = BTN; doc.body.appendChild(tab); }
-  tab.innerHTML = '<i></i>oh-my-steam';
-  tab.title = 'oh-my-steam themes';
-  tab.onclick = () => panel.classList.add('open');
+  const open = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } panel.classList.add('open'); };
 
-  return JSON.stringify({ ok: true, themes: themes.length, options: options.length });
+  // Find the main nav strip (the tightest element that holds the Store/Library/Community tabs) and
+  // the tab element to clone, so our entry looks native. Returns null if the nav is not present.
+  const findNav = () => {
+    const labels = ['Store', 'Library', 'Community'];
+    const leaves = [...doc.querySelectorAll('*')]
+      .filter((e) => e.children.length === 0 && labels.includes((e.textContent || '').trim()));
+    if (leaves.length < 2) return null;
+    for (let anc = leaves[0].parentElement; anc; anc = anc.parentElement) {
+      if (!leaves.every((l) => anc.contains(l))) continue;
+      let tab = leaves[0];
+      while (tab.parentElement && tab.parentElement !== anc) tab = tab.parentElement;
+      return { strip: anc, tab };
+    }
+    return null;
+  };
+
+  const relabel = (el) => {
+    if (el.children.length === 0) { el.textContent = 'oh-my-steam'; return true; }
+    for (const child of el.children) if (relabel(child)) return true;
+    return false;
+  };
+
+  const mountTab = () => {
+    if (doc.getElementById(BTN)) return true;
+    const nav = findNav();
+    if (!nav) return false;
+    const clone = nav.tab.cloneNode(true);
+    clone.id = BTN;
+    clone.classList.remove('active');
+    clone.removeAttribute('href');
+    relabel(clone);
+    clone.onclick = open;
+    nav.strip.appendChild(clone);
+    return true;
+  };
+
+  let mode = 'tab';
+  if (!mountTab()) {
+    // Fallback: a floating pill if the nav strip could not be found.
+    mode = 'pill';
+    let pill = doc.getElementById(BTN);
+    if (!pill) { pill = doc.createElement('button'); pill.id = BTN; doc.body.appendChild(pill); }
+    pill.className = 'oms-pill';
+    pill.innerHTML = '<i></i>oh-my-steam';
+    pill.title = 'oh-my-steam themes';
+    pill.onclick = open;
+  } else {
+    // React may rebuild the nav and drop our tab; put it back when it does.
+    const nav = findNav();
+    const Observer = (main.m_popup && main.m_popup.MutationObserver) || window.MutationObserver;
+    if (nav && Observer) {
+      new Observer(() => { if (!doc.getElementById(BTN)) mountTab(); }).observe(nav.strip, { childList: true });
+    }
+  }
+
+  return JSON.stringify({ ok: true, themes: themes.length, options: options.length, trigger: mode });
 })()
