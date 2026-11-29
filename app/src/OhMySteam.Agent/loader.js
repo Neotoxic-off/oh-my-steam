@@ -58,19 +58,33 @@
     }
     style.textContent = state.css;
   };
-  const applyToPopup = (popup) => applyTo(popup.m_popup && popup.m_popup.document);
+
+  // A window reloads its document after it opens (the real UI replaces the loading page), and Steam
+  // rebuilds parts of the DOM on navigation, so re-apply on load, on a few delays, and whenever our
+  // <style> goes missing. The flag lives on the window so each window is wired only once.
+  const themePopup = (popup) => {
+    const win = popup && popup.m_popup;
+    const apply = () => applyTo(win && win.document);
+    apply();
+    requestAnimationFrame(apply);
+    setTimeout(apply, 500);
+    setTimeout(apply, 2000);
+    if (!win || win.__ohMySteamWired) return;
+    win.__ohMySteamWired = true;
+    win.addEventListener('load', apply);
+    if (win.document && win.document.documentElement) {
+      new win.MutationObserver(() => { if (!win.document.getElementById(STYLE_ID)) apply(); })
+        .observe(win.document.documentElement, { childList: true, subtree: true });
+    }
+  };
 
   let applied = 0;
-  for (const popup of g_PopupManager.GetPopups()) { applyToPopup(popup); applied++; }
+  const names = [];
+  for (const popup of g_PopupManager.GetPopups()) { themePopup(popup); names.push(popup.m_strName || '?'); applied++; }
   if (!state.hooked) {
-    // The popup window is not attached yet when the callback fires, so apply again once it renders.
-    g_PopupManager.AddPopupCreatedCallback((popup) => {
-      applyToPopup(popup);
-      requestAnimationFrame(() => applyToPopup(popup));
-      setTimeout(() => applyToPopup(popup), 500);
-    });
+    g_PopupManager.AddPopupCreatedCallback(themePopup);
     state.hooked = true;
   }
   const leftover = resolvedCss.match(/\{\{[^}]*\}\}/g) || [];
-  return JSON.stringify({ applied, problems: problems.concat(leftover.map((token) => token + ' invalid token')) });
+  return JSON.stringify({ applied, names, problems: problems.concat(leftover.map((token) => token + ' invalid token')) });
 }

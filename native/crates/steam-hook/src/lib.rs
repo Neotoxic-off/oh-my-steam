@@ -5,9 +5,10 @@
 //! `CreateProcessInternalW` so the top-level `steamwebhelper.exe` starts with a private CDP pipe
 //! this loader owns, with no TCP port and no debug flag file.
 
+mod cdp;
 mod hook;
+mod inject;
 mod log;
-mod pipe_server;
 mod proxy;
 
 use windows_sys::Win32::Foundation::{HMODULE, MAX_PATH};
