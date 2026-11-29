@@ -14,7 +14,7 @@ use windows_sys::Win32::Foundation::HANDLE;
 use crate::cdp::CdpClient;
 use crate::log;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Role {
     Ignore,
     Shared,
@@ -116,12 +116,24 @@ fn apply(client: &Arc<CdpClient>, theme: &Theme, role: Role, session: &str) {
                 Some(session),
             );
             if let Some(panel) = &theme.panel {
-                evaluate(client, &format!("({panel})()"), session);
+                // panel.js is a self-invoking expression; evaluate it as-is.
+                evaluate(client, panel, session);
             }
         }
         Role::Web => {
             let web_css = format!("{}\n{}", theme.root, theme.web);
-            evaluate(client, &web_style(&web_css), session);
+            let style = web_style(&web_css);
+            let result = evaluate(client, &style, session);
+            // Persist across navigation inside the web target.
+            client.send(
+                "Page.addScriptToEvaluateOnNewDocument",
+                json!({ "source": style }),
+                Some(session),
+            );
+            let info = result
+                .and_then(|r| r["result"]["result"].get("value").and_then(Value::as_str).map(ToOwned::to_owned))
+                .unwrap_or_else(|| "none".to_owned());
+            log::line(&format!("web injected: {info}"));
         }
         Role::Login => {
             let login_css = format!("{} html,body{{background:var(--oms-bg) !important}}", theme.root);
@@ -166,7 +178,8 @@ fn web_style(css: &str) -> String {
     format!(
         "(()=>{{let s=document.getElementById('oms-web');if(!s){{s=document.createElement('style');\
          s.id='oms-web';(document.head||document.documentElement).appendChild(s);}}s.textContent={};\
-         return 'ok';}})()",
+         return JSON.stringify({{href:location.href,bodyClass:(document.body&&document.body.className)||'',\
+         bg:document.body&&getComputedStyle(document.body).backgroundColor}});}})()",
         json_string(css)
     )
 }
@@ -239,4 +252,53 @@ fn extract_root(css: &str) -> Option<String> {
         search = open;
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Role, classify, extract_root, host_of};
+    use serde_json::json;
+
+    fn info(target_type: &str, title: &str, url: &str) -> serde_json::Value {
+        json!({ "type": target_type, "title": title, "url": url, "targetId": "t1" })
+    }
+
+    #[test]
+    fn classifies_targets_by_type_and_url() {
+        assert_eq!(
+            classify(&info("page", "SharedJSContext", "https://steamloopback.host/index.html?x=1")),
+            Role::Shared
+        );
+        assert_eq!(classify(&info("page", "Welcome", "https://store.steampowered.com/")), Role::Web);
+        assert_eq!(classify(&info("page", "Community", "https://steamcommunity.com/app/1")), Role::Web);
+        assert_eq!(classify(&info("page", "Sign in to Steam", "about:blank?createflags=4098")), Role::Login);
+        assert_eq!(classify(&info("page", "", "about:blank?createflags=274")), Role::Ignore);
+        assert_eq!(classify(&info("other", "SharedJSContext", "https://steamloopback.host/x")), Role::Ignore);
+    }
+
+    #[test]
+    fn shared_requires_the_loopback_host_not_just_the_title() {
+        assert_ne!(
+            classify(&info("page", "SharedJSContext", "https://store.steampowered.com/")),
+            Role::Shared
+        );
+    }
+
+    #[test]
+    fn host_of_parses_absolute_urls_only() {
+        assert_eq!(host_of("https://store.steampowered.com/app").as_deref(), Some("store.steampowered.com"));
+        assert_eq!(host_of("https://steamloopback.host/index.html?a=b").as_deref(), Some("steamloopback.host"));
+        assert_eq!(host_of("about:blank?createflags=274"), None);
+    }
+
+    #[test]
+    fn extract_root_returns_the_first_top_level_root_block() {
+        assert_eq!(extract_root(":root{--oms-bg:#000}").as_deref(), Some(":root{--oms-bg:#000}"));
+        // A `:root[...]` qualified rule is skipped in favour of the bare `:root` block.
+        assert_eq!(
+            extract_root(":root[data-x]{a:1} :root{--oms-bg:#111}").as_deref(),
+            Some(":root{--oms-bg:#111}")
+        );
+        assert_eq!(extract_root("body{color:red}"), None);
+    }
 }

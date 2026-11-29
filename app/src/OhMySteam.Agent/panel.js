@@ -1,6 +1,6 @@
-// oh-my-steam settings panel. Runs in SharedJSContext and mounts into the main Steam window a gear
-// button plus a settings overlay — theme picker and manifest-driven options — in a context we
-// control, rather than Steam's isolated native Settings window. CSS only; no theme code runs.
+// oh-my-steam settings panel. Runs in SharedJSContext and mounts into the main Steam window a tab
+// in the top bar (next to the profile) plus a settings overlay — theme picker and manifest-driven
+// options — in a context we control, not Steam's isolated native Settings window. CSS only.
 (() => {
   const PANEL = 'oms-panel', BTN = 'oms-gear', STYLE = 'oms-panel-style', OPT = 'oms-option-style';
   const mgr = window.g_PopupManager;
@@ -44,8 +44,11 @@
     #${PANEL} button.act{border:1px solid #2a313b;background:#1b2028;color:#eef2f7;border-radius:9px;
       padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
     #${PANEL} button.act.primary{background:#26bbff;color:#001018;border-color:transparent}
-    #${BTN}{position:fixed;right:18px;bottom:18px;z-index:99998;width:44px;height:44px;border-radius:50%;
-      background:#26bbff;color:#001018;border:none;cursor:pointer;font-size:20px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+    #${BTN}{position:fixed;top:5px;right:232px;z-index:99998;-webkit-app-region:no-drag;
+      display:flex;align-items:center;gap:7px;height:30px;padding:0 13px;border-radius:999px;
+      background:#1b2028;color:#dfe6ee;border:1px solid #2a313b;font-size:13px;font-weight:600;cursor:pointer}
+    #${BTN}:hover{background:#232a33;border-color:#3a434f}
+    #${BTN} i{width:9px;height:9px;border-radius:50%;background:#26bbff}
   `;
   let style = doc.getElementById(STYLE);
   if (!style) { style = doc.createElement('style'); style.id = STYLE; doc.head.appendChild(style); }
@@ -100,10 +103,11 @@
     if (t.dataset.opt) apply(t.dataset.opt, t.type === 'checkbox' ? (t.checked ? 'on' : 'off') : t.value);
   };
 
-  let gear = doc.getElementById(BTN);
-  if (!gear) { gear = doc.createElement('button'); gear.id = BTN; gear.textContent = '⚙'; doc.body.appendChild(gear); }
-  gear.title = 'oh-my-steam';
-  gear.onclick = () => panel.classList.add('open');
+  let tab = doc.getElementById(BTN);
+  if (!tab) { tab = doc.createElement('button'); tab.id = BTN; doc.body.appendChild(tab); }
+  tab.innerHTML = '<i></i>oh-my-steam';
+  tab.title = 'oh-my-steam themes';
+  tab.onclick = () => panel.classList.add('open');
 
   return JSON.stringify({ ok: true, themes: themes.length, options: options.length });
 })()
