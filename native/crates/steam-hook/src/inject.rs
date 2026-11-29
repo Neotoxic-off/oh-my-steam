@@ -159,6 +159,7 @@ fn loader_boot(theme: &Theme) -> String {
     )
 }
 
+/// window so a failure (no theme, no tab, dead click) can be diagnosed without guessing.
 fn evaluate(client: &Arc<CdpClient>, expression: &str, session: &str) -> Option<Value> {
     client.send(
         "Runtime.evaluate",
