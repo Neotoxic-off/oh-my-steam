@@ -1,77 +1,205 @@
 {
-    "schemaVersion":  1,
-    "themes":  [
-                   {
-                       "id":  "catppuccin-mocha",
-                       "name":  "Catppuccin Mocha",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "b648fe6961483beb7857d047f806161f55d7dd51bdac277b33c2b74204c4f8ef",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "dracula",
-                       "name":  "Dracula",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "4383ff048443b93a527062a658d514e06e4bef3da902865457a0d1f8d29d1030",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "gruvbox",
-                       "name":  "Gruvbox",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "d8b3ad876d9c093b416a010ea2e883d44282aecff144ce03d99df1aebfe27cb1",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "high-contrast",
-                       "name":  "High Contrast",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "0b9113641b3744e2bd456c8fc6a79d2a6175611f67b0411fe3b9720467041c5d",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "nord",
-                       "name":  "Nord",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "3d37263f743a5467b7a73b3555a70fbec3a4453becd6aba5704d4548b8ebbc36",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "onyx",
-                       "name":  "Onyx",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "40bbeae118a36f1d067b21b3efe4776fc76e9fb70c765868afd8605869c8af24",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "rose-pine",
-                       "name":  "Rose Pine",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "e4b46bfc57d24bdf3ac8708e4c9f4125ddcfbe60bd86eaf9c4e5f02c55e67ccc",
-                       "previewUrl":  null
-                   },
-                   {
-                       "id":  "solarized-light",
-                       "name":  "Solarized Light",
-                       "version":  "0.1.0",
-                       "author":  "oh-my-steam",
-                       "commit":  "7ee71886395d02414837970245bffccfa7a4e431",
-                       "sha256":  "681c9ebf793d1980af02905d116f93d3c288b4a8fc76499c914498e48ed55d9c",
-                       "previewUrl":  null
-                   }
-               ]
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "anya-peanut",
+      "name": "Anya Peanut",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Spy x Family: Light pastel pink with green, very round bubbly shapes, larger text, airy rows and tiny Stella stars.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "5c6a55ea279f515ef610c4c778fa9dbb7f657acfc8d8dc0acc12627be096af07",
+      "previewUrl": null
+    },
+    {
+      "id": "catppuccin-mocha",
+      "name": "Catppuccin Mocha",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Warm pastel dark theme with a mauve accent.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "3b86839a98c0c676ee5183848ee811f0a28d0d3dba91541ad164eb587a6caa01",
+      "previewUrl": null
+    },
+    {
+      "id": "dracula",
+      "name": "Dracula",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Dark slate with a vivid purple accent.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "fc23c8e84a4f573a8f7f00e2aaf8f5ab724ce3e74a9089617d1c83cd26338a98",
+      "previewUrl": null
+    },
+    {
+      "id": "frieren-mage",
+      "name": "Frieren Mage",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Frieren: Beyond Journey's End: Pale parchment, sage and gold, Palatino serif, flat cards, gentle corners and slow, calm motion.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "a247b9d6272f596be84712ad7623ea15054db3b34d1170d9dcd8654a0867e662",
+      "previewUrl": null
+    },
+    {
+      "id": "gojo-infinity",
+      "name": "Gojo Infinity",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Jujutsu Kaisen: Deep night navy with an ice-blue glow, glass cards, airy rows and a faint infinity-ring pattern.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "8824e8f5792795b232e34255e7319a211342df39c1a990ba41f99687e3559625",
+      "previewUrl": null
+    },
+    {
+      "id": "gruvbox",
+      "name": "Gruvbox",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Retro warm palette with a golden accent.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "4d1da6e061c10c78027500baf6aae065fcb27f898bb36a186f4d42b9bc963c51",
+      "previewUrl": null
+    },
+    {
+      "id": "high-contrast",
+      "name": "High Contrast",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Maximum contrast and thick focus rings for accessibility.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "8eecdd357a85fea050a3c9108a3ff19d46b55386f429e8a95afa42177b1fdeb4",
+      "previewUrl": null
+    },
+    {
+      "id": "levi-survey-corps",
+      "name": "Levi Survey Corps",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Attack on Titan: Olive cloak and leather khaki, Franklin Gothic, near-square corners, compact rows and a narrow sidebar.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "f640a99b761af44adff8ef52f35457f28af0f5e3148843468d2b719dc4a97e29",
+      "previewUrl": null
+    },
+    {
+      "id": "luffy-straw-hat",
+      "name": "Luffy Straw Hat",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "One Piece: Light straw and sea, Candara, chunky manga-panel cards with ink borders and offset shadows, wave pattern.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "10a9f3ed07560e0d9018f0a9e9ef30add3d421e5325cb7c2589e384999b29eb2",
+      "previewUrl": null
+    },
+    {
+      "id": "makima-control",
+      "name": "Makima Control",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Chainsaw Man: Office white and deep red, no corners at all, compact rows, hairline borders and no decoration.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "00df5a76798a9c992b3e89308d8f084f88d5727e2adff38491b294d9c69b8a00",
+      "previewUrl": null
+    },
+    {
+      "id": "marin-sparkle",
+      "name": "Marin Sparkle",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "My Dress-Up Darling: Night plum with gold and pink, Meiryo UI, a wider library sidebar and scattered sparkles.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "d1d3926392a5db10b773ef6e666b809ce43bbd8ba22f7d66ad4161fc999646de",
+      "previewUrl": null
+    },
+    {
+      "id": "nord",
+      "name": "Nord",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Calm arctic blue-grey palette, easy on the eyes.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "2fb078788ff47651319af2d2a8f5526dff0c08aeb066b00133e3363df7279748",
+      "previewUrl": null
+    },
+    {
+      "id": "onyx",
+      "name": "Onyx",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Flat near-black store look with a bright blue accent.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "382309f91257a4611d0fe995a9e81d200c30d15e45ffd36a00ee607f64a63544",
+      "previewUrl": null
+    },
+    {
+      "id": "rem-blue",
+      "name": "Rem Blue",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Re:Zero: Light maid-uniform blue and white, Georgia serif, soft rounded cards and a lace dot pattern.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "3351b7a5c1d63ccab66f7a3e5a575c800c66fa50696a57a90ce77a9e10ccc506",
+      "previewUrl": null
+    },
+    {
+      "id": "rose-pine",
+      "name": "Rose Pine",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Muted, elegant plum with a soft rose accent.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "f55431c762c25fea806ec923f259e7c2a61815081232d4fd46abf96d53b34ce5",
+      "previewUrl": null
+    },
+    {
+      "id": "shinji-unit-01",
+      "name": "Shinji Unit-01",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Neon Genesis Evangelion: Purple armour and HUD green: monospace, ultra-dense rows, hairline borders, a hex grid and no animation.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "5da81efdc62c310be5fdd9996820cd4a7644f476298d4e7c3edb165d10bb2344",
+      "previewUrl": null
+    },
+    {
+      "id": "solarized-light",
+      "name": "Solarized Light",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Bright, high-readability light theme for daytime use.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "bb98922712810958b015818789779b96317836cb23eaf1cde1f4c760fa2891f7",
+      "previewUrl": null
+    },
+    {
+      "id": "sukuna-crimson",
+      "name": "Sukuna Crimson",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Jujutsu Kaisen: Black and blood red, razor-sharp corners, compact condensed rows and faint claw slashes.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "f60a8e8ae3f73cacf6be14a79cdbcc59257951e1183792a25b7753e360257fd9",
+      "previewUrl": null
+    },
+    {
+      "id": "tanjiro-checkered",
+      "name": "Tanjiro Checkered",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Demon Slayer: Haori green and black checks, Yu Gothic UI, medium corners and standard density.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "4d07a298d5d3cde8e3dfc48b790c2f70252fae92de7ea50d030543237a903925",
+      "previewUrl": null
+    },
+    {
+      "id": "zero-two-strawberry",
+      "name": "Zero Two Strawberry",
+      "version": "0.1.0",
+      "author": "oh-my-steam",
+      "description": "Darling in the Franxx: Strawberry pink on near-black, pill buttons, big rounded glass cards, springy motion and soft glows.",
+      "commit": "41db0fd01e55256670bdf2f0824eef69b674982d",
+      "sha256": "93456cd0199bf1cf64c527e2cb3cc83473150bd586ab5c567ca8a91907bbeb68",
+      "previewUrl": null
+    }
+  ]
 }
